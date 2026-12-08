@@ -30,8 +30,8 @@ final class ORIA_Melipayamak
             return new WP_Error('oria_sms_invalid_pattern_data', 'شماره مقصد، کد پترن یا مقادیر الگو معتبر نیستند.', array('status' => 400));
         }
 
-        $separator = isset($settings['sms_pattern_separator']) ? (string) $settings['sms_pattern_separator'] : '|';
-        if (!in_array($separator, array('|', ';', ',', '،'), true)) { $separator = '|'; }
+        $separator = isset($settings['sms_pattern_separator']) ? (string) $settings['sms_pattern_separator'] : ';';
+        if (!in_array($separator, array(';', '|', ',', '،'), true)) { $separator = ';'; }
 
         $clean_values = array();
         foreach ($values as $value) {
