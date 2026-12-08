@@ -216,3 +216,41 @@
     .oria-customer-report-head button { display: none !important; }
     .oria-app { margin: 0; }
 }
+
+
+/* Customer request portal */
+.oria-customer-tools { display: grid; gap: 14px; margin: 22px auto 8px; max-width: 760px; text-align: right; }
+.oria-tracking-card, .oria-request-progress, .oria-followup-card {
+    padding: 18px; border: 1px solid #e5eae5; border-radius: 13px; background: #fbfcfb;
+}
+.oria-customer-tools h4 { margin: 0 0 9px; color: var(--oria-black); font-size: 14px; font-weight: 800; }
+.oria-customer-tools p { margin: 0 0 13px; color: var(--oria-muted); font-size: 11px; line-height: 1.9; }
+.oria-customer-tools-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.oria-customer-tools-heading span { color: #8b712b; font-size: 9px; font-weight: 700; }
+.oria-tracking-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.oria-tracking-controls input {
+    flex: 1 1 250px; min-width: 0; min-height: 43px; padding: 9px 11px; direction: ltr; text-align: left;
+    border: 1px solid #dfe5e0; border-radius: 9px; background: #fff; color: #56635a; font: 10px/1.5 monospace;
+}
+.oria-tracking-controls .oria-button { min-height: 43px; padding: 0 15px; }
+.oria-customer-tools [data-tracking-feedback], .oria-customer-tools [data-followup-feedback] {
+    display: block; margin-top: 9px; color: var(--oria-green); font-size: 10px; line-height: 1.8;
+}
+.oria-status-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 16px 0 2px; padding: 0; list-style: none; }
+.oria-status-steps li {
+    position: relative; padding: 11px 8px; border: 1px solid #e4e9e4; border-radius: 9px;
+    background: #fff; color: #89958d; text-align: center; font-size: 10px; line-height: 1.7;
+}
+.oria-status-steps li.is-complete { border-color: rgba(8,122,85,.28); background: #f0f8f3; color: var(--oria-green); }
+.oria-status-steps li.is-current { border-color: var(--oria-gold); background: #fbf8ed; color: #705c24; font-weight: 800; }
+.oria-followup-card .oria-field { margin-top: 13px; }
+.oria-followup-card .oria-field textarea { min-height: 100px; }
+.oria-followup-card .oria-actions { margin-top: 15px; }
+@media (max-width: 640px) {
+    .oria-tracking-controls { flex-direction: column; }
+    .oria-tracking-controls .oria-button { width: 100%; }
+    .oria-status-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media print {
+    .oria-customer-tools { display: none !important; }
+}
