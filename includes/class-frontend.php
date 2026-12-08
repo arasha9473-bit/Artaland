@@ -121,19 +121,19 @@ final class ORIA_Frontend
                             <div class="oria-property-type-grid">
                                 <label class="oria-property-card">
                                     <input type="radio" name="project_type" value="office">
-                                    <span class="oria-property-image"><img src="<?php echo esc_url(ORIA_URL . "assets/images/photos/office-open-plan.webp"); ?>" alt="فضای داخلی دفتر کار مدرن" loading="eager" decoding="async"></span>
+                                    <span class="oria-property-image"><img src="<?php echo esc_url(ORIA_URL . "assets/images/photos/office-open-plan.svg"); ?>" alt="فضای داخلی دفتر کار مدرن" loading="eager" decoding="async"></span>
                                     <span class="oria-property-card-copy"><strong>دفتر کار و فضای شرکتی</strong><small>اتاق کار، فضای تیمی، مدیریت، جلسه و پذیرش</small></span>
                                     <span class="oria-property-check">✓</span>
                                 </label>
                                 <label class="oria-property-card">
                                     <input type="radio" name="project_type" value="administrative_building">
-                                    <span class="oria-property-image"><img src="<?php echo esc_url(ORIA_URL . "assets/images/photos/building-exterior.webp"); ?>" alt="نمای مدرن ساختمان اداری" loading="eager" decoding="async"></span>
+                                    <span class="oria-property-image"><img src="<?php echo esc_url(ORIA_URL . "assets/images/photos/building-exterior.svg"); ?>" alt="نمای مدرن ساختمان اداری" loading="eager" decoding="async"></span>
                                     <span class="oria-property-card-copy"><strong>ساختمان اداری</strong><small>لابی، مشاعات، طبقات، راهروها و نمای ساختمان</small></span>
                                     <span class="oria-property-check">✓</span>
                                 </label>
                                 <label class="oria-property-card">
                                     <input type="radio" name="project_type" value="residential_apartment">
-                                    <span class="oria-property-image"><img src="<?php echo esc_url(ORIA_URL . "assets/images/photos/apartment-living.webp"); ?>" alt="فضای داخلی آپارتمان مسکونی مدرن" loading="eager" decoding="async"></span>
+                                    <span class="oria-property-image"><img src="<?php echo esc_url(ORIA_URL . "assets/images/photos/apartment-living.svg"); ?>" alt="فضای داخلی آپارتمان مسکونی مدرن" loading="eager" decoding="async"></span>
                                     <span class="oria-property-card-copy"><strong>آپارتمان مسکونی</strong><small>پذیرایی، آشپزخانه، اتاق‌ها، سرویس و بالکن</small></span>
                                     <span class="oria-property-check">✓</span>
                                 </label>
