@@ -11,6 +11,13 @@ final class ORIA_Request_Service
             'callback' => array(__CLASS__, 'create_request'),
         ));
 
+        register_rest_route('oria/v1', '/requests/(?P<id>\d+)/report', array(
+            'methods' => WP_REST_Server::READABLE,
+            'permission_callback' => '__return_true',
+            'callback' => array(__CLASS__, 'request_report'),
+            'args' => array('id' => array('validate_callback' => 'is_numeric')),
+        ));
+
         register_rest_route('oria/v1', '/requests/(?P<id>\d+)/status', array(
             'methods' => WP_REST_Server::READABLE,
             'permission_callback' => '__return_true',
@@ -133,10 +140,13 @@ final class ORIA_Request_Service
         $city = isset($validated_fields['city']) ? sanitize_text_field((string) $validated_fields['city']) : '';
         $area_sqm = isset($validated_fields['area_sqm']) && is_numeric($validated_fields['area_sqm']) ? (float) $validated_fields['area_sqm'] : null;
 
+        $lead_score = ORIA_Lead_Scoring::calculate($validated_fields, $preferences);
+
         $inserted = $wpdb->insert($requests_table, array(
             'public_token' => hash_hmac('sha256', $public_token, wp_salt('auth')),
             'customer_id' => $customer_id,
             'status' => 'submitted',
+            'lead_score' => $lead_score,
             'project_type' => 'office',
             'city' => $city,
             'area_sqm' => $area_sqm,
@@ -196,6 +206,8 @@ final class ORIA_Request_Service
 
         // Notifications are post-commit side effects; an SMS failure must not
         // roll back an otherwise successfully recorded project request.
+        ORIA_Analysis_Engine::queue($request_id);
+        $analysis_status = $wpdb->get_var($wpdb->prepare("SELECT analysis_status FROM {$requests_table} WHERE id = %d", $request_id));
         ORIA_Notifications::customer_request_received($customer_data, $request_data);
         ORIA_Notifications::admin_new_request($customer_data, $request_data);
 
@@ -204,9 +216,22 @@ final class ORIA_Request_Service
             'request_id' => $request_id,
             'request_token' => $public_token,
             'image_count' => (int) $stored_images,
+            'analysis_status' => $analysis_status ? $analysis_status : 'not_started',
             'status' => 'submitted',
             'message' => 'درخواست شما با موفقیت ثبت شد.',
         ), 201);
+    }
+
+    public static function request_report(WP_REST_Request $request)
+    {
+        $id = absint($request['id']);
+        $token = sanitize_text_field((string) $request->get_header('x-oria-request-token'));
+        if ($token === '') { $token = sanitize_text_field((string) $request->get_param('request_token')); }
+        if (!$id || !preg_match('/^[a-f0-9]{64}$/', $token)) {
+            return new WP_Error('oria_invalid_request_token', 'شناسه درخواست یا توکن معتبر نیست.', array('status' => 400));
+        }
+
+        return ORIA_Analysis_Engine::public_report($id, $token);
     }
 
     public static function request_status(WP_REST_Request $request)

@@ -199,7 +199,7 @@ final class ORIA_Frontend
 
                         <div class="oria-consents">
                             <label><input type="checkbox" name="privacy_consent" required><span>با ثبت درخواست و سیاست حفظ حریم خصوصی موافقم. <i>*</i></span></label>
-                            <label><input type="checkbox" name="ai_processing_consent"><span>موافقم تصاویر و اطلاعات پروژه برای تحلیل هوش مصنوعی به سرویس پردازش خارجی ارسال شوند. <small>اختیاری؛ در صورت عدم موافقت، تحلیل تصویری خودکار انجام نمی‌شود.</small></span></label>
+                            <label><input type="checkbox" name="ai_processing_consent"><span>موافقم تصاویر و اطلاعات پروژه برای تحلیل هوش مصنوعی به سرویس پردازش خارجی ارسال شوند. <small>اختیاری؛ تصاویر و اطلاعات غیرهویتی به سرویس منتخب ارسال می‌شوند. در برخی پلن‌های رایگان ممکن است محتوا برای بهبود سرویس استفاده شود. در صورت عدم موافقت، تحلیل خودکار انجام نمی‌شود.</small></span></label>
                         </div>
 
                         <div class="oria-actions oria-actions-between">
@@ -214,7 +214,19 @@ final class ORIA_Frontend
                         <h3>ممنون از اعتمادتان.</h3>
                         <p>درخواست شما با موفقیت ثبت شد. کارشناسان آرتالند برای بررسی اولیه و هماهنگی ادامه مسیر با شما تماس خواهند گرفت.</p>
                         <div class="oria-reference">شماره پیگیری <strong data-request-id>—</strong></div>
-                        <p class="oria-footnote">گزارش تحلیل تصویری پس از فعال‌سازی سرویس تحلیل در نسخه بعدی در همین فرایند ارائه خواهد شد.</p>
+                        <div class="oria-analysis-state" data-analysis-state role="status" aria-live="polite">در حال ثبت وضعیت تحلیل...</div>
+                        <section class="oria-customer-report" data-customer-report hidden>
+                            <div class="oria-customer-report-head">
+                                <div><span class="oria-kicker">ARTALAND · MIXED VISUAL ASSESSMENT</span><h4>گزارش ارزیابی اولیه دفتر شما</h4></div>
+                                <button type="button" class="oria-button oria-button-ghost" data-print-report>چاپ / ذخیره PDF</button>
+                            </div>
+                            <div data-report-body></div>
+                            <p class="oria-report-note">این گزارش صرفاً ارزیابی اولیه بر اساس عکس‌ها و اطلاعات ثبت‌شده است و جایگزین بازدید، بررسی فنی، نقشه اجرایی یا برآورد قیمت نیست. پیشنهاد طراحی اختصاصی و نمونه‌کارهای مرتبط در گفت‌وگو با تیم آرتالند ارائه خواهد شد.</p>
+                        </section>
+                        <div class="oria-analysis-actions">
+                            <button type="button" class="oria-button oria-button-ghost" data-check-report hidden>بررسی وضعیت گزارش</button>
+                        </div>
+                        <p class="oria-footnote">تصاویر فقط در صورت رضایت مستقل شما برای تحلیل به سرویس هوش مصنوعی منتخب ارسال شده‌اند. در صورت عدم رضایت، تصاویر در سایت نگهداری می‌شوند و کارشناسان فروش درخواست را پیگیری می‌کنند.</p>
                     </section>
                 </div>
                 <footer class="oria-footer"><span>ARTALAND</span><span>SPACE · PEOPLE · POSSIBILITY</span></footer>

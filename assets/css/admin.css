@@ -72,3 +72,39 @@
     .oria-detail-list, .oria-admin-edit-grid { grid-template-columns: 1fr; }
     .oria-admin-detail-head { align-items: flex-start; flex-direction: column; }
 }
+
+.oria-admin-panel-title { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.oria-admin-panel-title h2 { margin-bottom: 0; border: 0; }
+.oria-admin-info { margin: 14px 0; padding: 13px 15px; border-radius: 8px; background: #f2f7f3; color: #53675a; font-size: 12px; line-height: 1.9; }
+.oria-admin-info.is-warning { background: #fff8e9; color: #886c2d; }
+.oria-analysis-run-form { margin-top: 15px; }
+.oria-analysis-history { margin-top: 20px; }
+.oria-analysis-history summary { margin-bottom: 12px; color: var(--oria-admin-green); cursor: pointer; font-size: 12px; font-weight: 700; }
+.oria-report-summary { margin: 16px 0; padding: 16px; border-right: 3px solid var(--oria-admin-gold); border-radius: 8px; background: #fbf8ef; }
+.oria-report-summary > span { color: #8b712b; font-size: 10px; font-weight: 800; }
+.oria-report-summary p { margin: 8px 0; color: #26322b; font-size: 13px; line-height: 2; }
+.oria-report-summary small { color: #8a968d; font-size: 10px; }
+.oria-report-list { margin: 17px 0; }
+.oria-report-list h3, .oria-admin-report-panel > h3 { margin: 0 0 9px; color: var(--oria-admin-black); font-size: 13px; }
+.oria-report-list ul { display: grid; gap: 7px; margin: 0; padding-right: 18px; color: #57645b; font-size: 12px; line-height: 1.9; }
+.oria-report-list li::marker { color: var(--oria-admin-green); }
+.oria-report-recommendations { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.oria-report-recommendations article { padding: 13px; border: 1px solid #e5eae5; border-radius: 9px; background: #fff; }
+.oria-report-recommendations article > div { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.oria-report-recommendations strong { color: var(--oria-admin-black); font-size: 12px; }
+.oria-report-recommendations p { margin: 8px 0 0; color: #667269; font-size: 11px; line-height: 1.9; }
+.oria-priority-badge { flex: 0 0 auto; padding: 3px 7px; border-radius: 20px; background: #f4f3e9; color: #87702d; font-size: 9px; }
+.oria-priority-badge.is-high { background: #fbf0e6; color: #9a5c30; }
+.oria-priority-badge.is-low { background: #eaf5ee; color: var(--oria-admin-green); }
+.oria-report-observations { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin: 0; padding: 0; list-style: none; }
+.oria-report-observations li { display: flex; flex-direction: column; gap: 5px; padding: 12px; border: 1px solid #e5eae5; border-radius: 8px; }
+.oria-report-observations strong { color: var(--oria-admin-black); font-size: 11px; }
+.oria-report-observations span { color: #617067; font-size: 11px; line-height: 1.8; }
+.oria-report-observations small { color: #97a198; font-size: 9px; }
+.oria-report-handoff { margin-top: 18px; padding: 14px; border-radius: 8px; background: #eef7f1; }
+.oria-report-handoff strong { color: var(--oria-admin-green); font-size: 12px; }
+.oria-report-handoff p { margin: 6px 0 0; color: #5b6d60; font-size: 11px; line-height: 1.9; }
+.oria-report-disclaimer { margin: 15px 0 0; color: #8b968e; font-size: 10px; line-height: 1.9; }
+@media (max-width: 782px) {
+    .oria-report-recommendations, .oria-report-observations { grid-template-columns: 1fr; }
+}

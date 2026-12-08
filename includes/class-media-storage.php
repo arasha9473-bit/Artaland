@@ -49,6 +49,19 @@ final class ORIA_Media_Storage
         }
     }
 
+    public static function private_path($storage_key)
+    {
+        $filename = basename((string) $storage_key);
+        if ($filename === '' || $filename !== (string) $storage_key || strpos($filename, '..') !== false) {
+            return new WP_Error('oria_invalid_storage_key', 'شناسه فایل معتبر نیست.');
+        }
+
+        $directory = self::directory();
+        if (is_wp_error($directory)) { return $directory; }
+
+        return trailingslashit($directory) . $filename;
+    }
+
     public static function normalize_files($files)
     {
         if (empty($files) || !isset($files['name'])) {

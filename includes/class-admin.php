@@ -9,6 +9,7 @@ final class ORIA_Admin
         add_action('admin_enqueue_scripts', array(__CLASS__, 'enqueue_assets'));
         add_action('admin_post_oria_update_request', array(__CLASS__, 'handle_update_request'));
         add_action('admin_post_oria_private_media', array(__CLASS__, 'handle_private_media'));
+        add_action('admin_post_oria_run_analysis', array(__CLASS__, 'handle_run_analysis'));
     }
 
     public static function register_menu()
@@ -45,6 +46,8 @@ final class ORIA_Admin
         $new_requests = self::count_rows('requests', "status IN ('submitted','new')");
         $contacted = self::count_rows('requests', "status = 'contacted'");
         $sms_errors = self::count_rows('sms_logs', "status = 'failed'");
+        $analysis_waiting = self::count_rows('requests', "analysis_status IN ('queued','retrying','processing')");
+        $analysis_failed = self::count_rows('requests', "analysis_status = 'failed'");
 
         echo '<div class="wrap oria-admin-wrap" dir="rtl">';
         echo '<div class="oria-admin-hero"><span>ARTALAND · RENOVATION INTELLIGENCE</span><h1>Office Renovation AI</h1><p>مدیریت مشتریان، پروژه‌ها و ارتباطات بازسازی فضاهای اداری</p></div>';
@@ -55,6 +58,8 @@ final class ORIA_Admin
         self::dashboard_card('در انتظار پیگیری', $new_requests, 'oria-requests');
         self::dashboard_card('پیگیری‌شده', $contacted, 'oria-requests');
         self::dashboard_card('خطاهای پیامک', $sms_errors, 'oria-sms-logs');
+        self::dashboard_card('تحلیل‌های در صف', $analysis_waiting, 'oria-requests');
+        self::dashboard_card('تحلیل‌های ناموفق', $analysis_failed, 'oria-requests');
         echo '</div>';
         echo '<div class="oria-admin-quicklinks"><a href="' . esc_url(admin_url('admin.php?page=oria-requests')) . '">مشاهده درخواست‌ها ←</a><a href="' . esc_url(admin_url('admin.php?page=oria-customers')) . '">مدیریت مشتریان ←</a><a href="' . esc_url(admin_url('admin.php?page=oria-settings')) . '">تنظیمات افزونه ←</a></div>';
         echo '</div>';
@@ -153,7 +158,7 @@ final class ORIA_Admin
         $count_sql = "SELECT COUNT(*) FROM {$requests} r LEFT JOIN {$customers} c ON c.id = r.customer_id WHERE {$where_sql}";
         $total = $params ? (int) $wpdb->get_var($wpdb->prepare($count_sql, $params)) : (int) $wpdb->get_var($count_sql);
         $offset = ($page - 1) * $per_page;
-        $sql = "SELECT r.id, r.status, r.analysis_status, r.city, r.area_sqm, r.created_at, c.full_name, c.phone,
+        $sql = "SELECT r.id, r.status, r.analysis_status, r.lead_score, r.city, r.area_sqm, r.created_at, c.full_name, c.phone,
                        (SELECT COUNT(*) FROM " . ORIA_Database::table('media') . " m WHERE m.request_id = r.id) AS image_count
                 FROM {$requests} r
                 LEFT JOIN {$customers} c ON c.id = r.customer_id
@@ -169,13 +174,13 @@ final class ORIA_Admin
         }
         echo '</select><button class="button">اعمال فیلتر</button></form>';
 
-        echo '<table class="widefat striped"><thead><tr><th>شماره</th><th>مشتری</th><th>موبایل</th><th>شهر</th><th>متراژ</th><th>تصاویر</th><th>وضعیت فروش</th><th>وضعیت تحلیل</th><th>تاریخ</th><th>جزئیات</th></tr></thead><tbody>';
+        echo '<table class="widefat striped"><thead><tr><th>شماره</th><th>مشتری</th><th>موبایل</th><th>شهر</th><th>متراژ</th><th>تصاویر</th><th>امتیاز پیگیری</th><th>وضعیت فروش</th><th>تحلیل</th><th>تاریخ</th><th>جزئیات</th></tr></thead><tbody>';
         if (empty($rows)) {
-            echo '<tr><td colspan="10">درخواستی با این مشخصات پیدا نشد.</td></tr>';
+            echo '<tr><td colspan="11">درخواستی با این مشخصات پیدا نشد.</td></tr>';
         } else {
             foreach ($rows as $row) {
                 $detail_url = add_query_arg(array('page' => 'oria-requests', 'request_id' => (int) $row->id), admin_url('admin.php'));
-                echo '<tr><td>#' . esc_html($row->id) . '</td><td><strong>' . esc_html($row->full_name ? $row->full_name : '—') . '</strong></td><td dir="ltr">' . esc_html($row->phone ? $row->phone : '—') . '</td><td>' . esc_html($row->city ? $row->city : '—') . '</td><td>' . esc_html($row->area_sqm ? $row->area_sqm : '—') . '</td><td>' . esc_html((int) $row->image_count) . '</td><td>' . esc_html(self::status_label($row->status)) . '</td><td>' . esc_html($row->analysis_status) . '</td><td>' . esc_html($row->created_at) . '</td><td><a class="button button-small" href="' . esc_url($detail_url) . '">مشاهده پرونده</a></td></tr>';
+                echo '<tr><td>#' . esc_html($row->id) . '</td><td><strong>' . esc_html($row->full_name ? $row->full_name : '—') . '</strong></td><td dir="ltr">' . esc_html($row->phone ? $row->phone : '—') . '</td><td>' . esc_html($row->city ? $row->city : '—') . '</td><td>' . esc_html($row->area_sqm ? $row->area_sqm : '—') . '</td><td>' . esc_html((int) $row->image_count) . '</td><td><span class="oria-admin-status is-gold">' . esc_html((int) $row->lead_score) . '/100</span></td><td>' . esc_html(self::status_label($row->status)) . '</td><td>' . esc_html(self::analysis_status_label($row->analysis_status)) . '</td><td>' . esc_html($row->created_at) . '</td><td><a class="button button-small" href="' . esc_url($detail_url) . '">مشاهده پرونده</a></td></tr>';
             }
         }
         echo '</tbody></table>';
@@ -219,6 +224,11 @@ final class ORIA_Admin
 
         $back_url = admin_url('admin.php?page=oria-requests');
         echo '<div class="wrap oria-admin-wrap" dir="rtl"><p><a href="' . esc_url($back_url) . '">← بازگشت به درخواست‌ها</a></p>';
+        if (isset($_GET['oria_analysis'])) {
+            $analysis_notice = sanitize_key(wp_unslash($_GET['oria_analysis']));
+            if ($analysis_notice === 'queued') { echo '<div class="notice notice-success"><p>درخواست تحلیل در صف اجرا قرار گرفت.</p></div>'; }
+            elseif ($analysis_notice === 'failed') { echo '<div class="notice notice-error"><p>امکان برنامه‌ریزی تحلیل نبود؛ رضایت مشتری و کلید API را بررسی کنید.</p></div>'; }
+        }
         if (isset($_GET['oria_update']) && sanitize_key(wp_unslash($_GET['oria_update'])) === 'saved') {
             echo '<div class="notice notice-success is-dismissible"><p>اطلاعات پیگیری فروش ذخیره شد.</p></div>';
         } elseif (isset($_GET['oria_update']) && sanitize_key(wp_unslash($_GET['oria_update'])) === 'failed') {
@@ -245,7 +255,62 @@ final class ORIA_Admin
             self::detail_item(self::preference_label($key), $value);
         }
         self::detail_item('رضایت پردازش هوش مصنوعی', $row->ai_processing_consent ? 'داده شده' : 'داده نشده');
+        self::detail_item('امتیاز اولویت پیگیری (داخلی)', (int) $row->lead_score . ' از ۱۰۰ — ' . ORIA_Lead_Scoring::label($row->lead_score));
+        self::detail_item('وضعیت تحلیل هوشمند', self::analysis_status_label($row->analysis_status));
         echo '</dl></section></div>';
+
+        $latest_analysis = ORIA_Analysis_Engine::latest_analysis($request_id);
+        $analysis_history = $wpdb->get_results($wpdb->prepare(
+            "SELECT id, provider, model, status, error_code, latency_ms, created_at, completed_at
+             FROM " . ORIA_Database::table('analyses') . " WHERE request_id = %d ORDER BY id DESC LIMIT 8",
+            $request_id
+        ));
+        echo '<section class="oria-admin-panel oria-admin-report-panel"><div class="oria-admin-panel-title"><h2>گزارش تحلیل هوشمند (Mixed)</h2><span class="oria-admin-status is-green">' . esc_html(self::analysis_status_label($row->analysis_status)) . '</span></div>';
+
+        if (!$row->ai_processing_consent) {
+            echo '<div class="oria-admin-info">مشتری اجازه ارسال تصاویر به سرویس هوش مصنوعی را نداده است. گزارش خودکار در این پرونده قابل اجرا نیست.</div>';
+        } elseif ($latest_analysis && $latest_analysis->status === 'completed') {
+            $report_data = json_decode((string) $latest_analysis->report_json, true);
+            if (is_array($report_data)) {
+                self::render_analysis_report($report_data);
+            } else {
+                echo '<div class="oria-admin-info is-warning">داده گزارش قابل خواندن نیست؛ تحلیل را دوباره اجرا کنید.</div>';
+            }
+            echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" class="oria-analysis-run-form">';
+            echo '<input type="hidden" name="action" value="oria_run_analysis"><input type="hidden" name="request_id" value="' . esc_attr($request_id) . '">';
+            wp_nonce_field('oria_run_analysis_' . $request_id);
+            submit_button('اجرای دوباره تحلیل', 'secondary', 'submit', false);
+            echo '</form>';
+        } else {
+            echo '<div class="oria-admin-info">';
+            if ($row->analysis_status === 'queued' || $row->analysis_status === 'retrying') {
+                echo 'تحلیل در صف اجرا قرار دارد. اجرای WP-Cron به بازدید سایت یا cron سرور وابسته است.';
+            } elseif ($row->analysis_status === 'failed') {
+                echo 'تحلیل قبلی ناموفق بوده است. کلید API، سهمیه سرویس و دسترسی تصاویر را بررسی و سپس دوباره اجرا کنید.';
+            } elseif ($row->analysis_status === 'awaiting_configuration') {
+                echo 'کلید API یا سرویس بینایی هنوز تنظیم نشده است. ابتدا تنظیمات هوش مصنوعی را کامل کنید.';
+            } elseif ($row->analysis_status === 'awaiting_manual') {
+                echo 'اجرای خودکار غیرفعال است؛ مدیر می‌تواند تحلیل را از همین پرونده به‌صورت دستی شروع کند.';
+            } else {
+                echo 'برای این درخواست هنوز گزارش تحلیل تولید نشده است.';
+            }
+            echo '</div>';
+            echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" class="oria-analysis-run-form">';
+            echo '<input type="hidden" name="action" value="oria_run_analysis"><input type="hidden" name="request_id" value="' . esc_attr($request_id) . '">';
+            wp_nonce_field('oria_run_analysis_' . $request_id);
+            submit_button('اجرای تحلیل / تلاش مجدد', 'primary', 'submit', false);
+            echo '</form>';
+        }
+
+        if (!empty($analysis_history)) {
+            echo '<details class="oria-analysis-history"><summary>تاریخچه اجراهای تحلیل (' . esc_html(count($analysis_history)) . ')</summary>';
+            echo '<table class="widefat striped"><thead><tr><th>زمان</th><th>سرویس</th><th>مدل</th><th>وضعیت</th><th>مدت</th><th>کد خطا</th></tr></thead><tbody>';
+            foreach ($analysis_history as $analysis_row) {
+                echo '<tr><td>' . esc_html($analysis_row->created_at) . '</td><td>' . esc_html($analysis_row->provider) . '</td><td><code>' . esc_html($analysis_row->model) . '</code></td><td>' . esc_html($analysis_row->status) . '</td><td>' . esc_html($analysis_row->latency_ms ? $analysis_row->latency_ms . ' ms' : '—') . '</td><td>' . esc_html($analysis_row->error_code ? $analysis_row->error_code : '—') . '</td></tr>';
+            }
+            echo '</tbody></table></details>';
+        }
+        echo '</section>';
 
         echo '<section class="oria-admin-panel oria-admin-media-panel"><h2>تصاویر بارگذاری‌شده (' . esc_html(count($media)) . ')</h2><div class="oria-admin-media-grid">';
         if (empty($media)) {
@@ -294,6 +359,94 @@ final class ORIA_Admin
             }
         }
         echo '</ul></section></div>';
+    }
+
+    private static function render_analysis_report(array $report)
+    {
+        echo '<div class="oria-report-summary"><span>خلاصه ارزیابی اولیه</span><p>' . esc_html(isset($report['summary']) ? $report['summary'] : '') . '</p><small>نوع فضای قابل مشاهده: ' . esc_html(isset($report['space_type']) ? $report['space_type'] : 'نامشخص') . '</small></div>';
+
+        self::render_report_list('نقاط قوت قابل مشاهده', isset($report['strengths']) ? $report['strengths'] : array(), 'oria-report-strengths');
+        self::render_report_list('فرصت‌های بهبود', isset($report['improvement_opportunities']) ? $report['improvement_opportunities'] : array(), 'oria-report-improvements');
+
+        $recommendations = isset($report['recommendations']) && is_array($report['recommendations']) ? $report['recommendations'] : array();
+        if (!empty($recommendations)) {
+            echo '<h3>پیشنهادهای بازسازی</h3><div class="oria-report-recommendations">';
+            foreach ($recommendations as $item) {
+                if (!is_array($item)) { continue; }
+                $priority = isset($item['priority']) ? $item['priority'] : 'medium';
+                echo '<article><div><strong>' . esc_html(isset($item['title']) ? $item['title'] : '') . '</strong><span class="oria-priority-badge is-' . esc_attr($priority) . '">' . esc_html(self::priority_label($priority)) . '</span></div><p>' . esc_html(isset($item['detail']) ? $item['detail'] : '') . '</p></article>';
+            }
+            echo '</div>';
+        }
+
+        $observations = isset($report['visual_observations']) && is_array($report['visual_observations']) ? $report['visual_observations'] : array();
+        if (!empty($observations)) {
+            echo '<h3>مشاهدات تصویری</h3><ul class="oria-report-observations">';
+            foreach ($observations as $item) {
+                if (!is_array($item)) { continue; }
+                $confidence = isset($item['confidence']) ? $item['confidence'] : 'low';
+                $confidence_label = ($confidence === 'high') ? 'زیاد' : (($confidence === 'medium') ? 'متوسط' : 'محدود');
+                echo '<li><strong>' . esc_html(isset($item['area']) ? $item['area'] : '') . '</strong><span>' . esc_html(isset($item['detail']) ? $item['detail'] : '') . '</span><small>اطمینان مشاهده: ' . esc_html($confidence_label) . '</small></li>';
+            }
+            echo '</ul>';
+        }
+
+        self::render_report_list('جهت‌گیری سبک و طراحی', isset($report['style_direction']) ? $report['style_direction'] : array());
+        self::render_report_list('اقدام‌های اولویت‌دار', isset($report['priority_actions']) ? $report['priority_actions'] : array());
+        self::render_report_list('پرسش‌های جلسه مشاوره', isset($report['consultation_questions']) ? $report['consultation_questions'] : array());
+        self::render_report_list('موارد نیازمند بررسی حضوری', isset($report['on_site_checks']) ? $report['on_site_checks'] : array());
+        self::render_report_list('محدودیت‌های تحلیل تصویری', isset($report['limitations']) ? $report['limitations'] : array());
+
+        echo '<div class="oria-report-handoff"><strong>جمع‌بندی برای تیم طراحی و فروش</strong><p>' . esc_html(isset($report['sales_handoff']) ? $report['sales_handoff'] : '') . '</p></div>';
+        echo '<p class="oria-report-disclaimer">این گزارش ارزیابی اولیه مبتنی بر تصاویر و اطلاعات ثبت‌شده است؛ جایگزین بازدید، بررسی فنی، نقشه اجرایی یا برآورد قیمت نیست.</p>';
+    }
+
+    private static function render_report_list($title, $items, $class = '')
+    {
+        if (!is_array($items) || empty($items)) { return; }
+        echo '<div class="oria-report-list ' . esc_attr($class) . '"><h3>' . esc_html($title) . '</h3><ul>';
+        foreach ($items as $item) {
+            if (is_scalar($item)) { echo '<li>' . esc_html((string) $item) . '</li>'; }
+        }
+        echo '</ul></div>';
+    }
+
+    private static function priority_label($priority)
+    {
+        $labels = array('high' => 'اولویت بالا', 'medium' => 'اولویت متوسط', 'low' => 'اولویت پایین');
+        return isset($labels[$priority]) ? $labels[$priority] : 'اولویت متوسط';
+    }
+
+    private static function analysis_status_label($status)
+    {
+        $labels = array(
+            'not_started' => 'شروع نشده',
+            'not_consented' => 'بدون رضایت تحلیل',
+            'awaiting_manual' => 'در انتظار اجرای دستی',
+            'awaiting_configuration' => 'در انتظار تنظیم سرویس هوش مصنوعی',
+            'queued' => 'در صف تحلیل',
+            'processing' => 'در حال تحلیل',
+            'retrying' => 'تلاش مجدد برنامه‌ریزی شده',
+            'completed' => 'تحلیل تکمیل شد',
+            'failed' => 'تحلیل ناموفق',
+        );
+        return isset($labels[$status]) ? $labels[$status] : sanitize_text_field($status);
+    }
+
+    public static function handle_run_analysis()
+    {
+        if (!current_user_can('manage_options')) { wp_die('دسترسی غیرمجاز', 403); }
+        $request_id = isset($_POST['request_id']) ? absint(wp_unslash($_POST['request_id'])) : 0;
+        check_admin_referer('oria_run_analysis_' . $request_id);
+
+        $result = ORIA_Analysis_Engine::schedule_manual($request_id);
+        $status = is_wp_error($result) ? 'failed' : 'queued';
+        wp_safe_redirect(add_query_arg(array(
+            'page' => 'oria-requests',
+            'request_id' => $request_id,
+            'oria_analysis' => $status,
+        ), admin_url('admin.php')));
+        exit;
     }
 
     public static function handle_update_request()
@@ -416,6 +569,10 @@ final class ORIA_Admin
             'request_created' => 'درخواست ثبت شد',
             'sales_updated' => 'اطلاعات پیگیری فروش به‌روزرسانی شد',
             'analysis_completed' => 'تحلیل تکمیل شد',
+            'analysis_queued' => 'تحلیل در صف قرار گرفت',
+            'analysis_retry_scheduled' => 'تلاش مجدد تحلیل زمان‌بندی شد',
+            'analysis_failed' => 'تحلیل ناموفق بود',
+            'analysis_waiting_configuration' => 'تحلیل منتظر تنظیم سرویس است',
         );
         return isset($labels[$type]) ? $labels[$type] : sanitize_text_field($type);
     }

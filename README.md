@@ -4,7 +4,7 @@ Standalone WordPress plugin for office renovation lead capture, customer managem
 
 ## Current release
 
-**0.3.0 — Branded frontend, private images, request workspace, and sales follow-up**
+**0.4.0 — Vision analysis, Mixed customer report, and sales prioritization**
 
 ### Included
 - Standalone WordPress plugin bootstrap and versioned custom tables.
@@ -19,6 +19,11 @@ Standalone WordPress plugin for office renovation lead capture, customer managem
 - Private image storage with admin-only viewing and EXIF stripping when GD is available.
 - Request detail screen with private image previews, sales status, assignee, internal notes, and activity history.
 - Search and pagination for customer and request admin tables.
+- Consent-gated vision analysis using Groq Qwen 3.8 27B or Gemini 3.5 Flash-Lite.
+- Background analysis queue, bounded retry for temporary provider/network errors, run history, and manual rerun from the request detail page.
+- Validated Persian Mixed report with visual observations, strengths, opportunities, recommendations, style direction, next steps, and site-visit questions.
+- Secure customer report endpoint protected by a one-time request token; customer can check status and print/save the report as PDF.
+- Internal-only lead-priority score (never returned to customers) based on declared project size, budget range, renovation scope, preferred timing, and form completeness.
 - Customer and request records are created transactionally.
 - Optional pattern notification to customer after successful request registration.
 - Optional pattern notification to one or more managers after successful request registration.
@@ -149,6 +154,29 @@ The server validates every enabled form field and every uploaded image. Allowed 
 GET /requests/{id}/status?request_token=...
 
 The request_token is returned once by the create-request endpoint. Only its HMAC hash is stored in the database.
+
+### Read the Mixed report
+
+GET /requests/{id}/report
+
+Send the one-time request token in the header `X-ORIA-Request-Token`. The endpoint returns the analysis state and, when complete, the normalized customer-facing report. The token is also accepted as a `request_token` query parameter for compatibility, but the header is preferred.
+
+## AI vision analysis
+
+The selected provider is configured under Settings → AI:
+- Groq: default model `qwen/qwen3.8-27b`; its current Vision documentation supports up to three images in one request.
+- Gemini: default model `gemini-3.5-flash-lite`. The older `gemini-2.5-flash` setting is migrated to this model on upgrade.
+- Auto-analysis can be disabled; a manager can still manually start a report from the request detail screen, but only when the customer's AI-processing consent is recorded.
+- Temporary transport, 429, and 5xx errors may be retried up to the configured limit. Other errors require a manual rerun.
+- Every attempt is recorded with provider, model, prompt version, status, runtime, and safe error code. Raw images, prompt text, OTP, and provider keys are not written into the analysis log.
+
+Only project data needed for assessment is sent; name and phone are not added to the AI prompt or public report. Configured email/telephone fields and custom field keys that appear to contain identity data are omitted. User-entered free text may still contain personal details, so the consent text explicitly warns the customer. Lead-priority scoring is kept inside the admin/sales workflow and is not returned by the public request API.
+
+The AI report is a first-pass visual assessment. It must not claim structural safety, hidden services condition, exact dimensions, construction compliance, demolition permissions, or fixed pricing from photographs. A professional site visit is required for technical validation and quotation.
+
+**Provider privacy:** Google documents that content on its free Gemini tier may be used to improve products, while paid-tier content is not used for that purpose. Consider this before enabling Gemini for confidential office photographs. Review each provider's current terms and plan before production use.
+
+For reliable background processing in production, configure a real server cron to trigger WordPress cron regularly. WordPress's visitor-triggered cron can be delayed on low-traffic sites.
 
 ## Admin pages
 

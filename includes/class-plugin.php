@@ -10,6 +10,7 @@ final class ORIA_Plugin
         ORIA_Activator::maybe_upgrade();
         ORIA_Settings::init();
         ORIA_REST_API::init();
+        ORIA_Analysis_Engine::init();
         ORIA_Frontend::init();
 
         if (is_admin()) {

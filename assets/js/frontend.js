@@ -126,6 +126,10 @@
         var selectedFiles = [];
         var phoneVerified = false;
         var resendTimer = null;
+        var reportPollTimer = null;
+        var reportPollAttempts = 0;
+        var currentRequestId = 0;
+        var currentRequestToken = '';
 
         function phoneValue() {
             return root.querySelector('[name="phone"]').value.trim();
@@ -325,6 +329,165 @@
             updatePreviews();
         });
 
+        function appendText(parent, tag, className, text) {
+            var node = el(tag, className || '', String(text || ''));
+            parent.appendChild(node);
+            return node;
+        }
+
+        function reportSection(parent, title, items, className) {
+            if (!Array.isArray(items) || !items.length) { return; }
+            var section = el('section', 'oria-report-section ' + (className || ''));
+            appendText(section, 'h5', '', title);
+            var list = el('ul');
+            items.forEach(function (item) {
+                if (typeof item === 'string' && item.trim()) {
+                    appendText(list, 'li', '', item);
+                }
+            });
+            section.appendChild(list);
+            parent.appendChild(section);
+        }
+
+        function renderCustomerReport(report) {
+            var rootReport = root.querySelector('[data-report-body]');
+            rootReport.innerHTML = '';
+
+            var summary = el('section', 'oria-report-summary');
+            appendText(summary, 'span', 'oria-report-eyebrow', 'خلاصه ارزیابی');
+            appendText(summary, 'p', '', report.summary || '');
+            appendText(summary, 'small', '', 'نوع فضای قابل مشاهده: ' + (report.space_type || 'نامشخص'));
+            rootReport.appendChild(summary);
+
+            reportSection(rootReport, 'نقاط قوت قابل مشاهده', report.strengths, 'is-strength');
+            reportSection(rootReport, 'فرصت‌های بهبود', report.improvement_opportunities, 'is-improvement');
+
+            if (Array.isArray(report.visual_observations) && report.visual_observations.length) {
+                var observations = el('section', 'oria-report-section');
+                appendText(observations, 'h5', '', 'مشاهدات تصویری');
+                report.visual_observations.forEach(function (item) {
+                    var card = el('article', 'oria-observation-card');
+                    appendText(card, 'strong', '', item.area || 'بخش فضا');
+                    appendText(card, 'p', '', item.detail || '');
+                    var confidenceLabel = item.confidence === 'high' ? 'زیاد' : (item.confidence === 'medium' ? 'متوسط' : 'محدود');
+                    appendText(card, 'small', '', 'میزان اطمینان مشاهده: ' + confidenceLabel);
+                    observations.appendChild(card);
+                });
+                rootReport.appendChild(observations);
+            }
+
+            if (Array.isArray(report.recommendations) && report.recommendations.length) {
+                var recommendations = el('section', 'oria-report-section');
+                appendText(recommendations, 'h5', '', 'پیشنهادهای بهبود و بازسازی');
+                var grid = el('div', 'oria-recommendation-grid');
+                report.recommendations.forEach(function (item) {
+                    var card = el('article', 'oria-recommendation-card');
+                    var top = el('div', 'oria-recommendation-top');
+                    appendText(top, 'strong', '', item.title || '');
+                    var priority = item.priority === 'high' ? 'اولویت بالا' : (item.priority === 'low' ? 'اولویت پایین' : 'اولویت متوسط');
+                    appendText(top, 'span', 'oria-priority ' + (item.priority || 'medium'), priority);
+                    card.appendChild(top);
+                    appendText(card, 'p', '', item.detail || '');
+                    grid.appendChild(card);
+                });
+                recommendations.appendChild(grid);
+                rootReport.appendChild(recommendations);
+            }
+
+            reportSection(rootReport, 'جهت‌گیری سبک و طراحی', report.style_direction);
+            reportSection(rootReport, 'اقدام‌های پیشنهادی بعدی', report.priority_actions);
+            reportSection(rootReport, 'پرسش‌های جلسه مشاوره', report.consultation_questions);
+            reportSection(rootReport, 'موارد نیازمند بررسی حضوری', report.on_site_checks);
+            reportSection(rootReport, 'محدودیت‌های تحلیل تصویری', report.limitations);
+
+            var handoff = el('section', 'oria-report-handoff');
+            appendText(handoff, 'strong', '', 'ادامه مسیر با تیم آرتالند');
+            appendText(handoff, 'p', '', report.sales_handoff || 'برای تکمیل طراحی و پیشنهاد اجرایی، جلسه مشاوره و بررسی کارشناسی انجام می‌شود.');
+            rootReport.appendChild(handoff);
+
+            root.querySelector('[data-customer-report]').hidden = false;
+            root.querySelector('[data-analysis-state]').hidden = true;
+        }
+
+        function stopReportPolling() {
+            if (reportPollTimer) {
+                window.clearTimeout(reportPollTimer);
+                reportPollTimer = null;
+            }
+        }
+
+        function checkAnalysisReport(manual) {
+            if (!currentRequestId || !currentRequestToken) { return; }
+            var state = root.querySelector('[data-analysis-state]');
+            var checkButton = root.querySelector('[data-check-report]');
+            if (manual) { checkButton.disabled = true; checkButton.textContent = 'در حال بررسی...'; }
+
+            request('requests/' + currentRequestId + '/report', { headers: { 'X-ORIA-Request-Token': currentRequestToken } })
+                .then(function (data) {
+                    if (data.status === 'completed' && data.report) {
+                        stopReportPolling();
+                        renderCustomerReport(data.report);
+                        checkButton.hidden = true;
+                        return;
+                    }
+
+                    if (data.status === 'not_consented') {
+                        state.textContent = 'تحلیل خودکار فعال نشد؛ کارشناسان آرتالند درخواست شما را بررسی و پیگیری می‌کنند.';
+                        checkButton.hidden = true;
+                        stopReportPolling();
+                        return;
+                    }
+
+                    var labels = {
+                        queued: 'تصاویر شما در صف تحلیل هوشمند قرار گرفته‌اند...',
+                        retrying: 'سرویس تحلیل موقتاً مشغول است؛ تلاش مجدد برنامه‌ریزی شده است...',
+                        processing: 'تصاویر دفتر شما در حال بررسی هستند...',
+                        failed: 'تحلیل خودکار تکمیل نشد. تیم آرتالند درخواست شما را برای پیگیری دریافت کرده است.',
+                        awaiting_manual: 'درخواست ثبت شده است؛ تحلیل پس از بررسی کارشناسان اجرا خواهد شد.',
+                        awaiting_configuration: 'درخواست ثبت شد؛ سرویس تحلیل هنوز در سایت پیکربندی نشده است و تیم آرتالند آن را پیگیری می‌کند.'
+                    };
+                    state.textContent = labels[data.status] || 'درخواست شما ثبت شده و تیم آرتالند آن را پیگیری می‌کند.';
+
+                    if (data.status === 'failed' || data.status === 'awaiting_manual' || data.status === 'awaiting_configuration') {
+                        stopReportPolling();
+                        checkButton.hidden = true;
+                    } else if (reportPollAttempts < 8) {
+                        reportPollAttempts += 1;
+                        reportPollTimer = window.setTimeout(function () {
+                            checkAnalysisReport(false);
+                        }, 5000);
+                    } else {
+                        checkButton.hidden = false;
+                        checkButton.disabled = false;
+                        checkButton.textContent = 'بررسی وضعیت گزارش';
+                        state.textContent += ' برای مشاهده آخرین وضعیت می‌توانید دوباره بررسی کنید.';
+                        stopReportPolling();
+                    }
+                })
+                .catch(function () {
+                    state.textContent = 'درخواست شما ثبت شده است. دریافت وضعیت گزارش در حال حاضر ممکن نشد.';
+                    checkButton.hidden = false;
+                    checkButton.disabled = false;
+                    checkButton.textContent = 'بررسی وضعیت گزارش';
+                    stopReportPolling();
+                })
+                .finally(function () {
+                    if (manual) {
+                        checkButton.disabled = false;
+                        checkButton.textContent = 'بررسی وضعیت گزارش';
+                    }
+                });
+        }
+
+        root.querySelector('[data-check-report]').addEventListener('click', function () {
+            reportPollAttempts = 0;
+            checkAnalysisReport(true);
+        });
+
+        root.querySelector('[data-print-report]').addEventListener('click', function () {
+            window.print();
+        });
+
         function collectFormData() {
             var values = {};
             dynamicFields.querySelectorAll('[name]').forEach(function (control) {
@@ -386,8 +549,19 @@
 
             setBusy(submitButton, true, 'در حال ثبت درخواست...');
             request('requests', { method: 'POST', body: formData }).then(function (data) {
-                root.querySelector('[data-request-id]').textContent = '#' + data.request_id;
+                currentRequestId = Number(data.request_id || 0);
+                currentRequestToken = String(data.request_token || '');
+                root.querySelector('[data-request-id]').textContent = '#' + currentRequestId;
                 setStage('success');
+
+                var analysisState = root.querySelector('[data-analysis-state]');
+                var aiConsentGiven = root.querySelector('[name="ai_processing_consent"]').checked;
+                if (!aiConsentGiven || data.analysis_status === 'not_consented') {
+                    analysisState.textContent = 'درخواست ثبت شد. چون اجازه ارسال تصاویر برای تحلیل خودکار داده نشده، کارشناسان آرتالند درخواست را از مسیر مشاوره پیگیری می‌کنند.';
+                } else {
+                    analysisState.textContent = 'درخواست ثبت شد. تصاویر شما برای تحلیل اولیه در صف قرار گرفته‌اند...';
+                    checkAnalysisReport(false);
+                }
             }).catch(function (error) {
                 showAlert(root, error.message, 'is-error');
             }).finally(function () {

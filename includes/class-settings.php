@@ -43,7 +43,10 @@ final class ORIA_Settings
             'ai_provider' => 'groq',
             'ai_model' => 'qwen/qwen3.8-27b',
             'ai_api_key' => '',
-            'gemini_model' => 'gemini-2.5-flash',
+            'gemini_model' => 'gemini-3.5-flash-lite',
+            'ai_auto_analyze' => 1,
+            'ai_retry_limit' => 1,
+            'ai_timeout_seconds' => 90,
             'gemini_api_key' => '',
             'image_retention_days' => 90,
             'incomplete_retention_days' => 30,
@@ -71,6 +74,8 @@ final class ORIA_Settings
         $constant_map = array(
             'sms_username' => 'ORIA_MELIPAYAMAK_USERNAME',
             'sms_password' => 'ORIA_MELIPAYAMAK_PASSWORD',
+            'ai_api_key' => 'ORIA_GROQ_API_KEY',
+            'gemini_api_key' => 'ORIA_GEMINI_API_KEY',
         );
 
         if (isset($constant_map[$key]) && defined($constant_map[$key])) {
@@ -202,15 +207,14 @@ final class ORIA_Settings
             $settings['ai_provider'] = in_array($provider, array('groq', 'gemini'), true) ? $provider : 'groq';
             $settings['ai_model'] = isset($_POST['ai_model']) ? sanitize_text_field(wp_unslash($_POST['ai_model'])) : $settings['ai_model'];
             $settings['gemini_model'] = isset($_POST['gemini_model']) ? sanitize_text_field(wp_unslash($_POST['gemini_model'])) : $settings['gemini_model'];
+            $settings['ai_auto_analyze'] = !empty($_POST['ai_auto_analyze']) ? 1 : 0;
+            $settings['ai_retry_limit'] = self::bounded_int('ai_retry_limit', 1, 0, 2);
+            $settings['ai_timeout_seconds'] = self::bounded_int('ai_timeout_seconds', 90, 30, 120);
 
             $groq_key = isset($_POST['ai_api_key']) ? trim((string) wp_unslash($_POST['ai_api_key'])) : '';
             $gemini_key = isset($_POST['gemini_api_key']) ? trim((string) wp_unslash($_POST['gemini_api_key'])) : '';
-            if ($groq_key !== '') {
-                $settings['ai_api_key'] = $groq_key;
-            }
-            if ($gemini_key !== '') {
-                $settings['gemini_api_key'] = $gemini_key;
-            }
+            if ($groq_key !== '') { $settings['ai_api_key'] = $groq_key; }
+            if ($gemini_key !== '') { $settings['gemini_api_key'] = $gemini_key; }
         } elseif ($tab === 'privacy') {
             $settings['image_retention_days'] = self::bounded_int('image_retention_days', 90, 1, 365);
             $settings['incomplete_retention_days'] = self::bounded_int('incomplete_retention_days', 30, 1, 180);
@@ -335,14 +339,19 @@ final class ORIA_Settings
 
             echo '<p class="description"><strong>متغیرهای قابل استفاده:</strong> {{code}} فقط در پترن OTP از طریق مقدار مستقیم ارسال می‌شود؛ برای اعلان‌ها: {{name}}، {{phone}}، {{request_id}}، {{city}}، {{area_sqm}} و {{status}}.</p>';
         } elseif ($tab === 'ai') {
-            echo '<h2>تنظیمات هوش مصنوعی</h2><p class="description">کلیدها فقط سمت سرور استفاده می‌شوند؛ در این مرحله درخواست خارجی ارسال نمی‌شود.</p>';
+            echo '<h2>تنظیمات تحلیل هوشمند تصاویر</h2>';
+            echo '<p class="description">با رضایت مستقل مشتری، حداکثر سه تصویر خصوصی و اطلاعات غیرهویتی پروژه به سرویس منتخب ارسال می‌شوند. هیچ تحلیل خودکاری بدون رضایت مشتری انجام نمی‌شود.</p>';
             echo '<table class="form-table"><tbody>';
-            echo '<tr><th scope="row"><label for="ai_provider">سرویس اصلی</label></th><td><select id="ai_provider" name="ai_provider"><option value="groq" ' . selected('groq', $s['ai_provider'], false) . '>Groq</option><option value="gemini" ' . selected('gemini', $s['ai_provider'], false) . '>Google Gemini</option></select></td></tr>';
-            echo '<tr><th scope="row"><label for="ai_model">مدل Groq</label></th><td><input class="regular-text" id="ai_model" name="ai_model" value="' . esc_attr($s['ai_model']) . '"></td></tr>';
-            echo '<tr><th scope="row"><label for="ai_api_key">کلید API سرویس Groq</label></th><td><input class="regular-text" type="password" autocomplete="new-password" id="ai_api_key" name="ai_api_key" value="" placeholder="' . (!empty($s['ai_api_key']) ? 'کلید ذخیره شده است؛ برای تغییر مقدار جدید وارد کنید' : 'API key') . '"></td></tr>';
-            echo '<tr><th scope="row"><label for="gemini_model">مدل Gemini</label></th><td><input class="regular-text" id="gemini_model" name="gemini_model" value="' . esc_attr($s['gemini_model']) . '"></td></tr>';
-            echo '<tr><th scope="row"><label for="gemini_api_key">کلید API سرویس Gemini</label></th><td><input class="regular-text" type="password" autocomplete="new-password" id="gemini_api_key" name="gemini_api_key" value="" placeholder="' . (!empty($s['gemini_api_key']) ? 'کلید ذخیره شده است؛ برای تغییر مقدار جدید وارد کنید' : 'API key') . '"></td></tr>';
+            echo '<tr><th scope="row"><label for="ai_provider">سرویس اصلی</label></th><td><select id="ai_provider" name="ai_provider"><option value="groq" ' . selected('groq', $s['ai_provider'], false) . '>Groq Vision (پیشنهادی)</option><option value="gemini" ' . selected('gemini', $s['ai_provider'], false) . '>Google Gemini</option></select></td></tr>';
+            echo '<tr><th scope="row"><label for="ai_model">مدل بینایی Groq</label></th><td><input class="regular-text" id="ai_model" name="ai_model" value="' . esc_attr($s['ai_model']) . '"><p class="description">مدل پیش‌فرض: qwen/qwen3.8-27b — از حداکثر سه تصویر در یک درخواست پشتیبانی می‌کند.</p></td></tr>';
+            echo '<tr><th scope="row"><label for="ai_api_key">کلید API سرویس Groq</label></th><td><input class="regular-text" type="password" autocomplete="new-password" id="ai_api_key" name="ai_api_key" value="" placeholder="' . (!empty($s['ai_api_key']) ? 'کلید ذخیره شده است؛ برای تغییر مقدار جدید وارد کنید' : 'GROQ API key') . '"><p class="description">یا ثابت ORIA_GROQ_API_KEY را در wp-config.php تعریف کنید.</p></td></tr>';
+            echo '<tr><th scope="row"><label for="gemini_model">مدل بینایی Gemini</label></th><td><input class="regular-text" id="gemini_model" name="gemini_model" value="' . esc_attr($s['gemini_model']) . '"><p class="description">پیش‌فرض فعلی: gemini-3.5-flash-lite. این مدل برای ورودی متنی و تصویری در مستندات فعلی Gemini درج شده است.</p></td></tr>';
+            echo '<tr><th scope="row"><label for="gemini_api_key">کلید API سرویس Gemini</label></th><td><input class="regular-text" type="password" autocomplete="new-password" id="gemini_api_key" name="gemini_api_key" value="" placeholder="' . (!empty($s['gemini_api_key']) ? 'کلید ذخیره شده است؛ برای تغییر مقدار جدید وارد کنید' : 'Gemini API key') . '"><p class="description">یا ثابت ORIA_GEMINI_API_KEY را در wp-config.php تعریف کنید.</p></td></tr>';
+            echo '<tr><th scope="row">اجرای خودکار پس از ثبت</th><td><label><input type="checkbox" name="ai_auto_analyze" value="1" ' . checked(1, $s['ai_auto_analyze'], false) . '> درخواست‌های دارای رضایت تحلیل، خودکار وارد صف شوند</label></td></tr>';
+            echo '<tr><th scope="row">تلاش مجدد خودکار</th><td><input type="number" min="0" max="2" name="ai_retry_limit" value="' . esc_attr($s['ai_retry_limit']) . '"> بار برای خطاهای موقت شبکه یا محدودیت سرویس</td></tr>';
+            echo '<tr><th scope="row">مهلت پاسخ API</th><td><input type="number" min="30" max="120" name="ai_timeout_seconds" value="' . esc_attr($s['ai_timeout_seconds']) . '"> ثانیه</td></tr>';
             echo '</tbody></table>';
+            echo '<p class="description"><strong>مهم:</strong> در پلن رایگان Gemini، محتوا ممکن است برای بهبود سرویس استفاده شود؛ تصاویر محرمانه اداری را فقط پس از بررسی شرایط سرویس و رضایت آگاهانه ارسال کنید.</p>';
         } elseif ($tab === 'privacy') {
             echo '<h2>نگهداری و حریم خصوصی</h2><p class="description">این مقادیر پیش‌فرض عملیاتی هستند و پیش از انتشار عمومی باید با سیاست حقوقی شرکت هماهنگ شوند.</p>';
             echo '<table class="form-table"><tbody>';

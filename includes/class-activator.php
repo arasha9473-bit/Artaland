@@ -24,6 +24,17 @@ final class ORIA_Activator
             self::create_tables();
             update_option('oria_db_version', ORIA_DB_VERSION, false);
         }
+
+        // Migrate retired model IDs and add new runtime settings safely.
+        $settings = get_option('oria_settings', array());
+        if (!is_array($settings)) { $settings = array(); }
+        if (empty($settings['gemini_model']) || in_array($settings['gemini_model'], array('gemini-2.5-flash', 'gemini-2.5-flash-lite'), true)) {
+            $settings['gemini_model'] = 'gemini-3.5-flash-lite';
+        }
+        if (!array_key_exists('ai_auto_analyze', $settings)) { $settings['ai_auto_analyze'] = 1; }
+        if (!array_key_exists('ai_retry_limit', $settings)) { $settings['ai_retry_limit'] = 1; }
+        if (!array_key_exists('ai_timeout_seconds', $settings)) { $settings['ai_timeout_seconds'] = 90; }
+        update_option('oria_settings', $settings, false);
     }
 
     public static function deactivate()
