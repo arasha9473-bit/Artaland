@@ -57,27 +57,28 @@ final class ORIA_Settings
 
     public static function default_fields()
     {
-        $office_image = 'assets/images/project-office.svg';
-        $building_image = 'assets/images/project-building.svg';
-        $home_image = 'assets/images/project-apartment.svg';
-        $meeting_image = 'assets/images/area-meeting.svg';
-        $clean_image = 'assets/images/style-minimal.svg';
-        $warm_image = 'assets/images/area-living.svg';
-        $open_office_image = 'assets/images/area-open-office.svg';
-        $private_office_image = 'assets/images/area-private-office.svg';
-        $lobby_image = 'assets/images/area-lobby.svg';
-        $corridor_image = 'assets/images/area-corridor.svg';
-        $facade_image = 'assets/images/area-facade.svg';
-        $kitchen_image = 'assets/images/area-kitchen.svg';
-        $bedroom_image = 'assets/images/area-bedroom.svg';
-        $bathroom_image = 'assets/images/area-bathroom.svg';
-        $occupied_image = 'assets/images/unit-occupied.svg';
-        $vacant_image = 'assets/images/unit-vacant.svg';
-        $new_unit_image = 'assets/images/unit-new.svg';
-        $industrial_image = 'assets/images/style-industrial.svg';
-        $classic_image = 'assets/images/style-classic.svg';
-        $functional_image = 'assets/images/style-functional.svg';
-        $warm_style_image = 'assets/images/style-warm.svg';
+        $photo_atlas = 'assets/images/artaland-interior-atlas.webp';
+        $office_image = $photo_atlas . '#slot-0';
+        $building_image = $photo_atlas . '#slot-5';
+        $home_image = $photo_atlas . '#slot-3';
+        $meeting_image = $photo_atlas . '#slot-2';
+        $clean_image = $photo_atlas . '#slot-0';
+        $warm_image = $photo_atlas . '#slot-3';
+        $open_office_image = $photo_atlas . '#slot-0';
+        $private_office_image = $photo_atlas . '#slot-1';
+        $lobby_image = $photo_atlas . '#slot-3';
+        $corridor_image = $photo_atlas . '#slot-4';
+        $facade_image = $photo_atlas . '#slot-5';
+        $kitchen_image = $photo_atlas . '#slot-3';
+        $bedroom_image = $photo_atlas . '#slot-1';
+        $bathroom_image = $photo_atlas . '#slot-3';
+        $occupied_image = $photo_atlas . '#slot-0';
+        $vacant_image = $photo_atlas . '#slot-4';
+        $new_unit_image = $photo_atlas . '#slot-5';
+        $industrial_image = $photo_atlas . '#slot-2';
+        $classic_image = $photo_atlas . '#slot-1';
+        $functional_image = $photo_atlas . '#slot-4';
+        $warm_style_image = $photo_atlas . '#slot-3';
 
         return array(
             array('key' => 'company_name', 'label' => 'نام شرکت یا مجموعه', 'type' => 'text', 'section' => 'contact', 'project_types' => array('all'), 'required' => 0, 'enabled' => 1, 'options' => array()),
@@ -256,6 +257,35 @@ final class ORIA_Settings
             update_option('oria_form_schema_version', 4, false);
         }
 
+        if ($version < 5) {
+            $default_image_map = array();
+            foreach ($defaults as $default_field) {
+                if (empty($default_field['key']) || empty($default_field['options']) || !is_array($default_field['options'])) { continue; }
+                foreach ($default_field['options'] as $default_option) {
+                    $parts = explode('|', (string) $default_option, 3);
+                    if (count($parts) === 3 && trim($parts[1]) !== '' && trim($parts[2]) !== '') {
+                        $default_image_map[sanitize_key($default_field['key']) . '|' . trim($parts[1])] = trim($parts[2]);
+                    }
+                }
+            }
+            foreach ($fields as &$saved_field) {
+                if (empty($saved_field['key']) || empty($saved_field['options']) || !is_array($saved_field['options'])) { continue; }
+                $field_key = sanitize_key($saved_field['key']);
+                foreach ($saved_field['options'] as &$saved_option) {
+                    $parts = explode('|', (string) $saved_option, 3);
+                    if (count($parts) !== 3) { continue; }
+                    $map_key = $field_key . '|' . trim($parts[1]);
+                    if (isset($default_image_map[$map_key])) {
+                        $saved_option = trim($parts[0]) . '|' . trim($parts[1]) . '|' . $default_image_map[$map_key];
+                    }
+                }
+                unset($saved_option);
+            }
+            unset($saved_field);
+            update_option(self::FIELDS_KEY, $fields, false);
+            update_option('oria_form_schema_version', 5, false);
+        }
+
         $fields = array_values(array_filter($fields, 'is_array'));
         foreach ($fields as &$field) {
             if (empty($field['section'])) {
@@ -325,11 +355,17 @@ final class ORIA_Settings
                     foreach ($options as &$option_line) {
                         $parts = explode('|', (string) $option_line, 3);
                         if (count($parts) !== 3) { continue; }
-                        $image_path = ltrim(trim($parts[2]), '/');
-                        if (strpos($image_path, 'assets/images/') !== 0 || !is_file(ORIA_PATH . $image_path)) {
-                            $image_path = '';
+                        $image_value = ltrim(trim($parts[2]), '/');
+                        $slot = '';
+                        if (preg_match('/^(.*?)(#slot-[0-5])$/', $image_value, $image_match)) {
+                            $image_value = $image_match[1];
+                            $slot = $image_match[2];
                         }
-                        $option_line = trim($parts[0]) . '|' . trim($parts[1]) . '|' . $image_path;
+                        if (strpos($image_value, 'assets/images/') !== 0 || !is_file(ORIA_PATH . $image_value)) {
+                            $image_value = '';
+                            $slot = '';
+                        }
+                        $option_line = trim($parts[0]) . '|' . trim($parts[1]) . '|' . $image_value . $slot;
                     }
                     unset($option_line);
                 }
