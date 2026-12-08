@@ -22,7 +22,7 @@ Standalone WordPress plugin for office renovation lead capture, customer managem
 - Consent-gated vision analysis using Groq Qwen 3.8 27B or Gemini 3.5 Flash-Lite.
 - Background analysis queue, bounded retry for temporary provider/network errors, run history, and manual rerun from the request detail page.
 - Validated Persian Mixed report with visual observations, strengths, opportunities, recommendations, style direction, next steps, and site-visit questions.
-- Secure customer report endpoint protected by a one-time request token; customer can check status and print/save the report as PDF.
+- Secure customer report endpoint protected by a unique, unguessable per-request token; customer can check status and print/save the report as PDF.
 - Personal customer tracking link that can be copied/shared and reopened later to restore request progress and the Mixed report without re-entering contact or project details.
 - Customer-facing request timeline showing submitted, contacted, site-visit, and proposal stages.
 - Secure customer follow-up form for sending a message (up to 1,200 characters) or choosing a preferred callback window; submissions are rate-limited and appear in the request activity history.
