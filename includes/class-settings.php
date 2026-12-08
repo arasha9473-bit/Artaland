@@ -57,28 +57,27 @@ final class ORIA_Settings
 
     public static function default_fields()
     {
-        $photo_atlas = 'assets/images/artaland-interior-atlas.svg';
-        $office_image = $photo_atlas . '#slot-0';
-        $building_image = $photo_atlas . '#slot-5';
-        $home_image = $photo_atlas . '#slot-3';
-        $meeting_image = $photo_atlas . '#slot-2';
-        $clean_image = $photo_atlas . '#slot-0';
-        $warm_image = $photo_atlas . '#slot-3';
-        $open_office_image = $photo_atlas . '#slot-0';
-        $private_office_image = $photo_atlas . '#slot-1';
-        $lobby_image = $photo_atlas . '#slot-3';
-        $corridor_image = $photo_atlas . '#slot-4';
-        $facade_image = $photo_atlas . '#slot-5';
-        $kitchen_image = $photo_atlas . '#slot-3';
-        $bedroom_image = $photo_atlas . '#slot-1';
-        $bathroom_image = $photo_atlas . '#slot-3';
-        $occupied_image = $photo_atlas . '#slot-0';
-        $vacant_image = $photo_atlas . '#slot-4';
-        $new_unit_image = $photo_atlas . '#slot-5';
-        $industrial_image = $photo_atlas . '#slot-2';
-        $classic_image = $photo_atlas . '#slot-1';
-        $functional_image = $photo_atlas . '#slot-4';
-        $warm_style_image = $photo_atlas . '#slot-3';
+        $office_image = 'assets/images/photos/office-open-plan.webp';
+        $building_image = 'assets/images/photos/building-exterior.webp';
+        $home_image = 'assets/images/photos/apartment-living.webp';
+        $meeting_image = 'assets/images/photos/office-meeting.webp';
+        $clean_image = 'assets/images/photos/modern-material-detail.webp';
+        $warm_image = 'assets/images/photos/apartment-living.webp';
+        $open_office_image = 'assets/images/photos/office-open-plan.webp';
+        $private_office_image = 'assets/images/photos/office-executive.webp';
+        $lobby_image = 'assets/images/photos/reception-lobby.webp';
+        $corridor_image = 'assets/images/photos/office-corridor.webp';
+        $facade_image = 'assets/images/photos/building-exterior.webp';
+        $kitchen_image = 'assets/images/photos/apartment-kitchen.webp';
+        $bedroom_image = 'assets/images/photos/apartment-bedroom.webp';
+        $bathroom_image = 'assets/images/photos/apartment-bathroom.webp';
+        $occupied_image = 'assets/images/photos/apartment-living.webp';
+        $vacant_image = 'assets/images/photos/apartment-bedroom.webp';
+        $new_unit_image = 'assets/images/photos/reception-lobby.webp';
+        $industrial_image = 'assets/images/photos/industrial-coworking.webp';
+        $classic_image = 'assets/images/photos/office-executive.webp';
+        $functional_image = 'assets/images/photos/office-open-plan.webp';
+        $warm_style_image = 'assets/images/photos/apartment-living.webp';
 
         return array(
             array('key' => 'company_name', 'label' => 'نام شرکت یا مجموعه', 'type' => 'text', 'section' => 'contact', 'project_types' => array('all'), 'required' => 0, 'enabled' => 1, 'options' => array()),
@@ -284,6 +283,35 @@ final class ORIA_Settings
             unset($saved_field);
             update_option(self::FIELDS_KEY, $fields, false);
             update_option('oria_form_schema_version', 5, false);
+        }
+
+        if ($version < 6) {
+            $default_image_map = array();
+            foreach ($defaults as $default_field) {
+                if (empty($default_field['key']) || empty($default_field['options']) || !is_array($default_field['options'])) { continue; }
+                foreach ($default_field['options'] as $default_option) {
+                    $parts = explode('|', (string) $default_option, 3);
+                    if (count($parts) === 3 && trim($parts[1]) !== '') {
+                        $default_image_map[sanitize_key($default_field['key']) . '|' . trim($parts[1])] = trim($parts[2]);
+                    }
+                }
+            }
+            foreach ($fields as &$saved_field) {
+                if (empty($saved_field['key']) || empty($saved_field['options']) || !is_array($saved_field['options'])) { continue; }
+                $field_key = sanitize_key($saved_field['key']);
+                foreach ($saved_field['options'] as &$saved_option) {
+                    $parts = explode('|', (string) $saved_option, 3);
+                    if (count($parts) !== 3) { continue; }
+                    $map_key = $field_key . '|' . trim($parts[1]);
+                    if (isset($default_image_map[$map_key])) {
+                        $saved_option = trim($parts[0]) . '|' . trim($parts[1]) . '|' . $default_image_map[$map_key];
+                    }
+                }
+                unset($saved_option);
+            }
+            unset($saved_field);
+            update_option(self::FIELDS_KEY, $fields, false);
+            update_option('oria_form_schema_version', 6, false);
         }
 
         $fields = array_values(array_filter($fields, 'is_array'));
