@@ -10,8 +10,8 @@ Standalone WordPress plugin for office renovation lead capture, customer managem
 - Standalone WordPress plugin bootstrap and versioned custom tables.
 - Admin dashboard with separate Customers, Requests, and SMS Logs pages.
 - Configurable form fields by section (contact, property, needs, preferences, extra notes) and property scope (office, administrative building, residential apartment): add, edit, enable/disable, delete, and reorder.
-- Visual choice fields with local image cards; all built-in property/space/style illustrations are bundled under assets/images and do not rely on external image hosts. Option rows support label|value|image_url, and custom administrators may provide their own image URLs.
-- Existing default Unsplash option URLs are migrated to bundled local illustrations when form schema version 3 is applied.
+- Visual choice fields with local image cards; all built-in property/space/style illustrations are bundled under assets/images and do not rely on external image hosts. Option rows support label|value|image_url, and custom visual options accept only files packaged within assets/images; external image URLs are discarded.
+- Existing default Unsplash option URLs are migrated to bundled local illustrations when form schema version 3/4 is applied.
 - A five-step customer wizard for office/workplace, administrative buildings, and residential apartments, with property-specific architecture questions and inline supplementary notes.
 - Settings for general behavior, MelliPayamak, AI providers, and privacy.
 - MelliPayamak REST adapter for approved pattern messages only.
