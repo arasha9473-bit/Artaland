@@ -25,11 +25,19 @@ final class ORIA_Activator
             update_option('oria_db_version', ORIA_DB_VERSION, false);
         }
 
-        // Migrate retired model IDs and add new runtime settings safely.
+        // Migrate retired model IDs, legacy SMS pattern delimiters, and runtime settings safely.
         $settings = get_option('oria_settings', array());
         if (!is_array($settings)) { $settings = array(); }
         if (empty($settings['gemini_model']) || in_array($settings['gemini_model'], array('gemini-2.5-flash', 'gemini-2.5-flash-lite'), true)) {
             $settings['gemini_model'] = 'gemini-3.5-flash-lite';
+        }
+        if (!array_key_exists('sms_pattern_separator', $settings) || $settings['sms_pattern_separator'] === '|') {
+            $settings['sms_pattern_separator'] = ';';
+            foreach (array('sms_customer_request_values', 'sms_admin_new_request_values') as $template_key) {
+                if (isset($settings[$template_key]) && is_string($settings[$template_key])) {
+                    $settings[$template_key] = str_replace('|', ';', $settings[$template_key]);
+                }
+            }
         }
         if (!array_key_exists('ai_auto_analyze', $settings)) { $settings['ai_auto_analyze'] = 1; }
         if (!array_key_exists('ai_retry_limit', $settings)) { $settings['ai_retry_limit'] = 1; }
