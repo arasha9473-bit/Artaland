@@ -474,3 +474,49 @@
     .oria-tracking-controls .oria-button, .oria-tracking-controls a { width: 100%; min-width: 0; padding: 0 8px; font-size: 9px; }
     .oria-app-v2 .oria-tracking-panel { padding: 14px; }
 }
+
+
+/* Bundled photographic atlas: each choice displays one local crop. */
+.oria-photo-tile { display:block; width:100%; height:100%; min-height:112px; background-image:url("../images/artaland-interior-atlas.webp"); background-size:300% 200%; background-repeat:no-repeat; background-color:#e9eee9; }
+.oria-photo-tile[data-photo-slot="0"], .oria-photo-slot-0 { background-position:0 0; }
+.oria-photo-tile[data-photo-slot="1"], .oria-photo-slot-1 { background-position:50% 0; }
+.oria-photo-tile[data-photo-slot="2"], .oria-photo-slot-2 { background-position:100% 0; }
+.oria-photo-tile[data-photo-slot="3"], .oria-photo-slot-3 { background-position:0 100%; }
+.oria-photo-tile[data-photo-slot="4"], .oria-photo-slot-4 { background-position:50% 100%; }
+.oria-photo-tile[data-photo-slot="5"], .oria-photo-slot-5 { background-position:100% 100%; }
+.oria-property-image .oria-photo-tile { min-height:0; transition:transform .45s ease; }
+.oria-property-card:hover .oria-property-image .oria-photo-tile, .oria-property-card.is-selected .oria-property-image .oria-photo-tile { transform:scale(1.045); }
+.oria-visual-option .oria-photo-tile { height:124px; min-height:124px; }
+.oria-analysis-progress { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; max-width:740px; margin:0 auto 12px; direction:rtl; }
+.oria-analysis-step { display:flex; align-items:center; gap:8px; min-width:0; padding:10px 12px; border:1px solid #e5ebe5; border-radius:12px; color:#87928a; background:#fff; font-size:10px; transition:all .25s ease; }
+.oria-analysis-step span { display:grid; place-items:center; flex:0 0 25px; width:25px; height:25px; border-radius:50%; background:#edf1ed; color:#657266; font-weight:800; }
+.oria-analysis-step strong { font-size:10px; line-height:1.5; }
+.oria-analysis-step.is-active { border-color:rgba(8,122,85,.35); color:#165b43; background:#f2f8f3; }
+.oria-analysis-step.is-active span, .oria-analysis-step.is-complete span { background:var(--oria-green); color:#fff; }
+.oria-analysis-step.is-complete { color:#4d6a55; border-color:#d8e7dc; }
+.oria-analysis-wait-note { max-width:700px; margin:0 auto 24px; color:#6c796f; font-size:11px; line-height:1.9; text-align:center; }
+.oria-report-diagnosis-grid,.oria-report-palette-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.oria-report-detail-card,.oria-zone-card { padding:14px; border:1px solid #e8ede8; border-radius:13px; background:#fff; }
+.oria-report-detail-card strong,.oria-zone-card strong { display:block; margin-bottom:7px; color:#26382c; font-size:12px; }
+.oria-report-detail-card p,.oria-zone-card p { margin:6px 0; color:#5d6b61; font-size:11px; line-height:1.9; }
+.oria-report-detail-card small { display:block; margin-top:7px; color:#79867d; font-size:10px; line-height:1.8; }
+.oria-zone-card { margin-top:9px; }
+.oria-zone-observed { color:#34473a !important; }
+.oria-zone-recommendation { padding-top:7px; border-top:1px solid #edf0ed; color:#176448 !important; }
+.oria-palette-color { display:inline-block; margin:0 0 6px; padding:4px 8px; border-radius:20px; background:#f4f2e9; color:#786640; font-size:10px; }
+.oria-report-phases-list { display:grid; gap:12px; }
+.oria-report-phase { display:grid; grid-template-columns:32px minmax(0,1fr); gap:11px; align-items:start; }
+.oria-phase-number { display:grid; place-items:center; width:30px; height:30px; border-radius:50%; background:var(--oria-green); color:#fff; font-weight:800; }
+.oria-phase-content { padding:11px 14px; border:1px solid #e8ede8; border-radius:12px; background:#fff; }
+.oria-phase-content strong { color:#26382c; font-size:12px; }
+.oria-phase-content p,.oria-phase-content li { color:#5d6b61; font-size:11px; line-height:1.9; }
+.oria-phase-content ul { margin:5px 0; padding-right:18px; }
+.oria-phase-content small { color:#8a7550; font-size:10px; }
+.oria-recommendation-meta { display:block; margin-top:7px !important; color:#718075 !important; font-size:10px !important; line-height:1.8 !important; }
+@media (max-width:640px) {
+ .oria-analysis-progress { gap:5px; }
+ .oria-analysis-step { flex-direction:column; align-items:center; padding:8px 4px; text-align:center; }
+ .oria-analysis-step strong { font-size:9px; }
+ .oria-report-diagnosis-grid,.oria-report-palette-grid { grid-template-columns:1fr; }
+ .oria-visual-option .oria-photo-tile { height:100px; min-height:100px; }
+}
