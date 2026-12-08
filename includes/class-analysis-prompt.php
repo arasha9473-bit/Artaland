@@ -90,14 +90,14 @@ PROMPT;
         if (!is_array($preferences)) { $preferences = array(); }
         $safe_fields = array();
 
-        $sensitive_keys = array('name', 'full_name', 'phone', 'mobile', 'email', 'contact', 'address', 'national_code');
+        $sensitive_keys = array('name', 'full_name', 'phone', 'mobile', 'email', 'contact', 'address', 'national_code', 'company_name', 'job_title', 'contact_email');
 
         foreach ($fields as $field) {
             if (empty($field['key'])) { continue; }
             $key = sanitize_key($field['key']);
             $type = isset($field['type']) ? $field['type'] : 'text';
 
-            if (in_array($type, array('email', 'tel'), true) || in_array($key, $sensitive_keys, true) || preg_match('/(?:name|phone|mobile|email|contact|address|national|identity|tel)/i', $key)) {
+            if (in_array($type, array('email', 'tel'), true) || in_array($key, $sensitive_keys, true) || preg_match('/(?:name|phone|mobile|email|contact|address|national|identity|tel|company|job|position|organization)/i', $key)) {
                 continue;
             }
             if (!array_key_exists($key, $data)) { continue; }
