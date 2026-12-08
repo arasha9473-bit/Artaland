@@ -11,6 +11,26 @@
     }
 
     document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('[data-copy-request-link]').forEach(function (button) {
+            button.addEventListener('click', function () {
+                var field = document.getElementById('oria-customer-tracking-link');
+                if (!field || !field.value) { return; }
+                field.focus();
+                field.select();
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(field.value).then(function () {
+                        button.textContent = 'کپی شد';
+                    }).catch(function () {
+                        button.textContent = 'متن انتخاب شد؛ کپی کنید';
+                    });
+                } else {
+                    var copied = false;
+                    try { copied = document.execCommand('copy'); } catch (error) { copied = false; }
+                    button.textContent = copied ? 'کپی شد' : 'متن انتخاب شد؛ کپی کنید';
+                }
+            });
+        });
+
         var addButton = document.getElementById('oria-add-field');
         var body = document.getElementById('oria-fields-body');
         var template = document.getElementById('oria-field-row-template');
