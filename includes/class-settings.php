@@ -19,6 +19,9 @@ final class ORIA_Settings
         return array(
             'form_enabled' => 1,
             'max_images' => 3,
+            'theme_gold' => '#C9A646',
+            'theme_black' => '#111714',
+            'theme_green' => '#087A55',
             'sms_enabled' => 0,
             'sms_username' => '',
             'sms_password' => '',
@@ -168,6 +171,10 @@ final class ORIA_Settings
         if ($tab === 'general') {
             $settings['form_enabled'] = !empty($_POST['form_enabled']) ? 1 : 0;
             $settings['max_images'] = 3;
+            foreach (array('theme_gold', 'theme_black', 'theme_green') as $color_key) {
+                $raw_color = isset($_POST[$color_key]) ? sanitize_text_field(wp_unslash($_POST[$color_key])) : $settings[$color_key];
+                $settings[$color_key] = sanitize_hex_color($raw_color) ? sanitize_hex_color($raw_color) : $settings[$color_key];
+            }
         } elseif ($tab === 'sms') {
             $settings['sms_enabled'] = !empty($_POST['sms_enabled']) ? 1 : 0;
             $settings['sms_username'] = isset($_POST['sms_username']) ? sanitize_text_field(wp_unslash($_POST['sms_username'])) : '';
@@ -238,6 +245,14 @@ final class ORIA_Settings
         if (isset($_GET['oria_saved']) && sanitize_text_field(wp_unslash($_GET['oria_saved'])) === '1') {
             echo '<div class="notice notice-success is-dismissible"><p>تنظیمات ذخیره شد.</p></div>';
         }
+        if (isset($_GET['oria_update'])) {
+            $update_status = sanitize_key(wp_unslash($_GET['oria_update']));
+            if ($update_status === 'saved') {
+                echo '<div class="notice notice-success is-dismissible"><p>اطلاعات پیگیری درخواست ذخیره شد.</p></div>';
+            } elseif ($update_status === 'failed') {
+                echo '<div class="notice notice-error is-dismissible"><p>ذخیره تغییرات درخواست انجام نشد.</p></div>';
+            }
+        }
         if (isset($_GET['oria_sms_test'])) {
             $test_status = sanitize_key(wp_unslash($_GET['oria_sms_test']));
             if ($test_status === 'sent') {
@@ -280,8 +295,14 @@ final class ORIA_Settings
         if ($tab === 'general') {
             echo '<h2>تنظیمات عمومی</h2><table class="form-table"><tbody>';
             echo '<tr><th scope="row">فعال بودن فرم درخواست</th><td><label><input type="checkbox" name="form_enabled" value="1" ' . checked(1, $s['form_enabled'], false) . '> پذیرش درخواست جدید فعال باشد</label></td></tr>';
-            echo '<tr><th scope="row">تعداد تصاویر</th><td><strong>حداکثر ۳ تصویر</strong><p class="description">این محدودیت در نسخه اول طبق تصمیم محصول ثابت است.</p></td></tr>';
+            echo '<tr><th scope="row">تعداد تصاویر</th><td><strong>حداکثر ۳ تصویر</strong><p class="description">فقط JPG، PNG و WEBP؛ حداکثر ۸ مگابایت برای هر تصویر.</p></td></tr>';
             echo '</tbody></table>';
+            echo '<h2>رنگ‌بندی برند افزونه</h2><table class="form-table"><tbody>';
+            echo '<tr><th scope="row"><label for="theme_gold">طلایی</label></th><td><input type="color" id="theme_gold" name="theme_gold" value="' . esc_attr($s['theme_gold']) . '"> <code>' . esc_html($s['theme_gold']) . '</code></td></tr>';
+            echo '<tr><th scope="row"><label for="theme_black">مشکی</label></th><td><input type="color" id="theme_black" name="theme_black" value="' . esc_attr($s['theme_black']) . '"> <code>' . esc_html($s['theme_black']) . '</code></td></tr>';
+            echo '<tr><th scope="row"><label for="theme_green">سبز رویال</label></th><td><input type="color" id="theme_green" name="theme_green" value="' . esc_attr($s['theme_green']) . '"> <code>' . esc_html($s['theme_green']) . '</code></td></tr>';
+            echo '</tbody></table>';
+            echo '<p class="description">پیش‌فرض تم: طلایی، مشکی و سبز رویال. رنگ‌ها در فرم سمت سایت و اجزای هویتی افزونه استفاده می‌شوند.</p>';
         } elseif ($tab === 'sms') {
             echo '<h2>ملی پیامک — ارسال فقط با الگو (Pattern)</h2>';
             echo '<p class="description">تمام پیام‌ها از الگوی تأییدشده و خط خدماتی اشتراکی ارسال می‌شوند. پیامک عادی و تبلیغاتی در این افزونه پیاده‌سازی نشده است.</p>';

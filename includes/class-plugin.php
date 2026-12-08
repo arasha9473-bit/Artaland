@@ -10,6 +10,7 @@ final class ORIA_Plugin
         ORIA_Activator::maybe_upgrade();
         ORIA_Settings::init();
         ORIA_REST_API::init();
+        ORIA_Frontend::init();
 
         if (is_admin()) {
             ORIA_Admin::init();
@@ -21,12 +22,19 @@ final class ORIA_Plugin
 
     public static function run_cleanup()
     {
-        /**
-         * Cleanup implementation will be added with the private media and OTP
-         * lifecycle in a later milestone. Keeping the scheduled hook registered
-         * here allows the retention policy to be completed without schema changes.
-         */
         do_action('oria_before_daily_cleanup');
+
+        $image_days = max(1, min(365, absint(ORIA_Settings::get('image_retention_days', 90))));
+        ORIA_Media_Storage::cleanup_older_than($image_days);
+
+        global $wpdb;
+        $otp_table = ORIA_Database::table('otp');
+        $otp_cutoff = gmdate('Y-m-d H:i:s', time() - (7 * DAY_IN_SECONDS));
+        $wpdb->query($wpdb->prepare("DELETE FROM {$otp_table} WHERE created_at < %s", $otp_cutoff));
+
+        $sms_table = ORIA_Database::table('sms_logs');
+        $sms_cutoff = gmdate('Y-m-d H:i:s', time() - (365 * DAY_IN_SECONDS));
+        $wpdb->query($wpdb->prepare("DELETE FROM {$sms_table} WHERE created_at < %s", $sms_cutoff));
     }
 
     public static function plugin_action_links($links)

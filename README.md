@@ -4,7 +4,7 @@ Standalone WordPress plugin for office renovation lead capture, customer managem
 
 ## Current release
 
-**0.2.0 — Foundation, MelliPayamak OTP, and request registration**
+**0.3.0 — Branded frontend, private images, request workspace, and sales follow-up**
 
 ### Included
 - Standalone WordPress plugin bootstrap and versioned custom tables.
@@ -13,7 +13,12 @@ Standalone WordPress plugin for office renovation lead capture, customer managem
 - Settings for general behavior, MelliPayamak, AI providers, and privacy.
 - MelliPayamak REST adapter for approved pattern messages only.
 - OTP send and verify routes with hashed OTPs, challenge tokens, one-time verification tokens, expiry, attempt limits, and basic rate limiting.
-- Request creation requires a verified mobile token and privacy consent.
+- Persian RTL multi-step frontend via shortcode `[office_renovation_assistant]`.
+- Three-color theme (gold, black, royal green) with admin color controls.
+- Request creation requires a verified mobile token, privacy consent, and 1–3 valid project images.
+- Private image storage with admin-only viewing and EXIF stripping when GD is available.
+- Request detail screen with private image previews, sales status, assignee, internal notes, and activity history.
+- Search and pagination for customer and request admin tables.
 - Customer and request records are created transactionally.
 - Optional pattern notification to customer after successful request registration.
 - Optional pattern notification to one or more managers after successful request registration.
@@ -30,6 +35,8 @@ Standalone WordPress plugin for office renovation lead capture, customer managem
 ## Installation
 
 Copy the repository directory into wp-content/plugins/office-renovation-ai/, activate Office Renovation AI, and configure the plugin settings.
+
+Add the shortcode `[office_renovation_assistant]` to the page where customers should submit renovation requests. The shortcode loads the form assets only on pages where it is used.
 
 ## MelliPayamak pattern configuration
 
@@ -109,7 +116,9 @@ Returns a one-time verification_token. The token expires for request-creation pu
 
 POST /requests
 
-JSON body:
+Send the request as `multipart/form-data` so that the images are included. The fields `form_data` and `preferences` must contain JSON strings; attach one to three files using field names `images[0]`, `images[1]`, and `images[2]`.
+
+Example JSON fields:
 
     {
       "full_name": "نام مشتری",
@@ -133,7 +142,7 @@ JSON body:
       "ai_processing_consent": false
     }
 
-The form_data keys and required values are validated against the current enabled form-field configuration on the server. The mobile verification token is consumed atomically with request/customer creation. The request endpoint sends configured customer and manager pattern notifications after the database transaction commits. SMS delivery failure does not delete a successfully saved request.
+The server validates every enabled form field and every uploaded image. Allowed images are JPG, PNG, and WEBP, maximum 8 MB each. Images are stored under the WordPress uploads directory in `.oria-private`, with access controlled through the WordPress admin endpoint. Apache/IIS deny files are written automatically. For Nginx, explicitly deny direct requests to `/wp-content/uploads/.oria-private/` in the site configuration; the plugin's authenticated admin image endpoint remains available. The mobile verification token is consumed atomically with request/customer creation. The request endpoint sends configured customer and manager pattern notifications after the database transaction commits. SMS delivery failure does not delete a successfully saved request.
 
 ### Read request status
 
@@ -145,7 +154,7 @@ The request_token is returned once by the create-request endpoint. Only its HMAC
 
 - Dashboard: customer and request totals.
 - Customers: verified/unverified mobile status and company.
-- Requests: customer, mobile, city, area, request state, and analysis state.
+- Requests: searchable and paginated list; request detail, private image previews, lead status, assigned user, internal sales notes, and activity timeline.
 - SMS Logs: masked recipient, message purpose, body ID, provider record ID, accepted/failed status, and safe error metadata.
 - Settings: general, configurable form fields, SMS/OTP patterns, AI provider settings, and privacy retention.
 
@@ -154,6 +163,10 @@ The request_token is returned once by the create-request endpoint. Only its HMAC
 The log deliberately excludes OTP codes, pattern values, rendered message text, provider usernames/passwords, and full phone numbers.
 
 A state of accepted by provider means MelliPayamak returned a positive record ID; it does not independently prove final delivery to the handset.
+
+## Frontend appearance
+
+The shortcode renders a responsive Persian RTL application with a deep black/charcoal hero, gold primary actions and highlights, royal green success accents, multi-step progress, OTP validation, dynamic fields, image previews, and consent controls. The three brand colors can be changed under Settings → General.
 
 ## Product decisions
 
