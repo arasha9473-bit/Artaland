@@ -4,7 +4,7 @@ Standalone WordPress plugin for office renovation lead capture, customer managem
 
 ## Current release
 
-**0.6.0 — Customer supplemental images and privacy-safe uploads**
+**0.7.0 — SMS settings redesign, AI API onboarding, and Persian quick-start guide**
 
 ### Included
 - Standalone WordPress plugin bootstrap and versioned custom tables.
@@ -238,3 +238,26 @@ The shortcode renders a responsive Persian RTL application with a deep black/cha
 - MelliPayamak TLS verification stays enabled.
 - Third-party image processing requires explicit user consent.
 - Admin screens are protected by WordPress capabilities and nonces.
+
+
+## راهنمای راه‌اندازی برای مدیر سایت (فارسی)
+
+1. افزونه را از بخش افزونه‌های وردپرس فعال کنید.
+2. یک برگه با عنوان «درخواست بازسازی دفتر» بسازید و کد کوتاه زیر را داخل بلوک Shortcode قرار دهید:
+   
+       [office_renovation_assistant]
+
+3. برگه را منتشر کنید و لینک آن را در منوی سایت یا دکمه درخواست مشاوره قرار دهید.
+4. به «Office Renovation AI ← تنظیمات ← پیامک و تأیید موبایل» بروید. نام کاربری و رمز وب‌سرویس ملی پیامک را وارد کنید؛ پترن خدماتی OTP را در پنل بسازید، پس از تأیید Body ID را در افزونه وارد کنید، تنظیمات را ذخیره و ارسال آزمایشی را به شماره خودتان اجرا کنید. پس از موفقیت، درگاه را فعال کنید.
+5. در تب «هوش مصنوعی» Groq یا Gemini را انتخاب کنید. برای Groq در https://console.groq.com/ حساب بسازید و از بخش API Keys کلید بسازید. برای Gemini به https://aistudio.google.com/app/apikey بروید و API key بسازید. کلید را در فیلد سرویس متناظر وارد و ذخیره کنید.
+6. در «فیلدهای فرم» پرسش‌های پروژه را تنظیم کنید و در تب «عمومی» فرم را فعال کنید.
+7. فرم را مانند مشتری آزمایش کنید: OTP، ثبت درخواست، لینک پیگیری و (در صورت رضایت مستقل مشتری) گزارش AI را کنترل کنید.
+8. درخواست‌های واقعی از منوی «Office Renovation AI ← درخواست‌ها» مدیریت می‌شوند؛ خطاهای ارسال در «گزارش پیامک‌ها» قابل بررسی‌اند.
+
+### نکات مهم راه‌اندازی
+
+- الگوی OTP باید یک متغیر برای کد یک‌بارمصرف داشته باشد. Body ID عددی همان پترن را وارد کنید.
+- در پترن‌های اطلاع‌رسانی، ترتیب متغیرهای نوشته‌شده در تنظیمات باید دقیقاً با ترتیب placeholderهای پترن در پنل ملی پیامک مطابقت داشته باشد.
+- کلید API را محرمانه نگه دارید. ذخیره کلید در تنظیمات یا عبور syntax check به معنی اعتبارسنجی زنده API نیست.
+- تحلیل تصویر فقط با رضایت مستقل مشتری اجرا می‌شود. در پلن رایگان Gemini شرایط استفاده از داده را پیش از ارسال تصاویر حساس بررسی کنید.
+- برای اجرای صف تحلیل، WP-Cron باید فعال باشد؛ سایت کم‌ترافیک بهتر است از Cron واقعی سرور استفاده کند.
