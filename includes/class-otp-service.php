@@ -30,6 +30,14 @@ final class ORIA_OTP_Service
             if (empty($field['key']) || empty($field['label'])) { continue; }
             $scope = isset($field['project_types']) && is_array($field['project_types']) ? array_values(array_map('sanitize_key', $field['project_types'])) : array('all');
             $section = isset($field['section']) ? sanitize_key($field['section']) : 'property';
+            $public_options = array();
+            if (isset($field['options']) && is_array($field['options'])) {
+                foreach ($field['options'] as $raw_option) {
+                    $parts = explode('|', sanitize_text_field((string) $raw_option), 3);
+                    if (count($parts) === 3) { $parts[2] = esc_url_raw($parts[2]); }
+                    $public_options[] = implode('|', $parts);
+                }
+            }
             $public_fields[] = array(
                 'key' => sanitize_key($field['key']),
                 'label' => sanitize_text_field($field['label']),
@@ -37,7 +45,7 @@ final class ORIA_OTP_Service
                 'section' => $section,
                 'project_types' => $scope,
                 'required' => !empty($field['required']),
-                'options' => isset($field['options']) && is_array($field['options']) ? array_values(array_map('sanitize_text_field', $field['options'])) : array(),
+                'options' => $public_options,
             );
         }
 
