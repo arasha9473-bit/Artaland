@@ -347,7 +347,13 @@ final class ORIA_Admin
                 $data = json_decode((string) $event->event_data, true);
                 $label = self::event_label($event->event_type);
                 if (is_array($data) && !empty($data['note'])) { $label .= ' — ' . sanitize_text_field($data['note']); }
-                echo '<li><strong>' . esc_html($label) . '</strong><time>' . esc_html($event->created_at) . '</time></li>';
+                echo '<li><strong>' . esc_html($label) . '</strong><time>' . esc_html($event->created_at) . '</time>';
+                if (is_array($data) && !empty($data['provider_message'])) {
+                    echo '<small class="oria-provider-diagnostic">' . esc_html(($data['provider'] ?? '') . ' · ' . ($data['provider_code'] ?? '') . ' · ' . $data['provider_message']) . '</small>';
+                } elseif (is_array($data) && !empty($data['reason'])) {
+                    echo '<small class="oria-provider-diagnostic">کد تشخیصی: ' . esc_html($data['reason']) . '</small>';
+                }
+                echo '</li>';
             }
         }
         echo '</ul></section></div>';
