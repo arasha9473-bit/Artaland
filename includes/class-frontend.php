@@ -92,8 +92,6 @@ final class ORIA_Frontend
                             <div class="oria-field-grid">
                                 <label class="oria-field"><span>نام و نام خانوادگی <i>*</i></span><input type="text" name="full_name" autocomplete="name" maxlength="150" placeholder="نام شما" required></label>
                                 <label class="oria-field"><span>شماره موبایل <i>*</i></span><input type="tel" name="phone" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="0912xxxxxxx" required></label>
-                                <label class="oria-field"><span>نام شرکت یا مجموعه <small>اختیاری</small></span><input type="text" name="company_name" maxlength="150" placeholder="نام شرکت / مجموعه"></label>
-                                <label class="oria-field"><span>سمت یا نقش شما <small>اختیاری</small></span><input type="text" name="job_title" maxlength="100" placeholder="مالک، مدیر، نماینده یا ..."></label>
                             </div>
                             <div class="oria-field-grid oria-dynamic-grid" data-fields="contact"><div class="oria-loading">در حال آماده‌سازی فیلدها...</div></div>
                         </div>
