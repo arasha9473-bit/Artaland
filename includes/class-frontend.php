@@ -222,6 +222,7 @@ final class ORIA_Frontend
                                 <div class="oria-tracking-controls">
                                     <input type="text" data-tracking-url readonly aria-label="لینک اختصاصی پیگیری درخواست">
                                     <button type="button" class="oria-button oria-button-primary" data-copy-tracking>کپی لینک پیگیری</button>
+                                    <button type="button" class="oria-button oria-button-ghost" data-share-tracking>اشتراک‌گذاری</button>
                                 </div>
                                 <small data-tracking-feedback role="status" aria-live="polite"></small>
                             </section>
