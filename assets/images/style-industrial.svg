@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 540" role="img" aria-label="صنعتی و معاصر">
+<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#dfe3e0"/><stop offset="1" stop-color="#fbfaf6"/></linearGradient><linearGradient id="glass" x2="1" y2="1"><stop stop-color="#d6e6df"/><stop offset="1" stop-color="#8ba99b"/></linearGradient></defs>
+<rect width="800" height="540" fill="url(#bg)"/><rect y="430" width="800" height="110" fill="#898c85"/><path d="M0 430H800" stroke="#8c887c" stroke-width="5"/>
+<rect x="45" y="55" width="180" height="215" rx="7" fill="#c4d2ca"/><rect x="58" y="68" width="154" height="188" rx="3" fill="url(#glass)"/><path d="M135 68V256M58 160H212" stroke="#f8f5ed" stroke-width="8"/>
+<rect x="0" y="0" width="800" height="540" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="12"/>
+<rect x="110" y="306" width="350" height="28" rx="5" fill="#7f6045"/><rect x="135" y="334" width="14" height="110" fill="#66513e"/><rect x="420" y="334" width="14" height="110" fill="#66513e"/><rect x="168" y="250" width="112" height="55" rx="5" fill="#2f493c"/><rect x="178" y="260" width="92" height="38" rx="3" fill="#7e9c87"/><rect x="500" y="264" width="120" height="120" rx="5" fill="#c3b49b"/><rect x="520" y="282" width="80" height="16" rx="3" fill="#8f9f8e"/><path d="M560 385v-60" stroke="#6d806f" stroke-width="8"/><circle cx="560" cy="310" r="29" fill="#72977f"/>
+<path d="M700 430V280" stroke="#6b7b69" stroke-width="10"/><circle cx="700" cy="255" r="47" fill="#65736d"/><circle cx="700" cy="255" r="30" fill="#a9b99f"/>
+<rect x="35" y="465" width="730" height="48" rx="14" fill="#17261f" fill-opacity=".82"/><text x="735" y="495" text-anchor="end" fill="#fff" font-family="Tahoma,Arial,sans-serif" font-size="22">صنعتی و معاصر</text>
+</svg>
