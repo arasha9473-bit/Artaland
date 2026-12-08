@@ -4,7 +4,7 @@ Standalone WordPress plugin for office renovation lead capture, customer managem
 
 ## Current release
 
-**0.9.7 — Photographic visual cards, detailed architectural assessments, and improved customer report delivery**
+**0.9.8 — Independent local photo assets, premium analysis wait experience, reliable report display, and configurable consultation contact box**
 
 ### Included
 - Standalone WordPress plugin bootstrap and versioned custom tables.
@@ -50,6 +50,12 @@ Standalone WordPress plugin for office renovation lead capture, customer managem
 - Reworked customer-facing progress messages and status polling, including explicit handling for unknown, queued, failed, and completed-but-not-yet-retrievable report states.
 - Expanded the AI assessment schema with design diagnosis, per-zone assessments, material palette, implementation phases, and richer recommendation details.
 - Added checks so the request is not marked completed unless the completed report has been persisted successfully.
+
+### 0.9.8 changes
+- Replaced the shared photo-atlas crop approach with independent, bundled, per-section SVG photo assets that embed local WebP photography; property cards and single/multiple visual choices now resolve their own files.
+- Added a premium rotating analysis-wait screen with a minimum 15-second presentation for new requests; it continues waiting when the server is still processing and switches to the report as soon as it becomes available.
+- Relaxed report delivery validation so an otherwise valid summary is not discarded solely because optional recommendation arrays are empty, preventing some completed requests from appearing blank to customers.
+- Added a WordPress Settings page for the post-report consultation box. Administrators can configure its heading, message, telephone, WhatsApp, email, and consultation-page URL; only configured contact methods are shown.
 
 ## Installation
 
