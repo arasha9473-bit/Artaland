@@ -130,6 +130,8 @@
         var reportPollAttempts = 0;
         var currentRequestId = 0;
         var currentRequestToken = '';
+        var supplementaryFiles = [];
+        var remainingImageSlots = 0;
 
         function phoneValue() {
             return root.querySelector('[name="phone"]').value.trim();
@@ -513,7 +515,100 @@
                 item.classList.toggle('is-complete', status === 'won' || index < current);
                 item.classList.toggle('is-current', status !== 'lost' && index === current);
             });
+
+            updateSupplementaryCapacity(data);
         }
+
+        function updateSupplementaryCapacity(data) {
+            var section = root.querySelector('[data-customer-image-section]');
+            var input = root.querySelector('[data-supplementary-input]');
+            var button = root.querySelector('[data-upload-supplementary]');
+            var remaining = Number(data.additional_images_remaining);
+            if (!Number.isFinite(remaining)) {
+                remaining = Math.max(0, 6 - Number(data.image_count || 0));
+            }
+            remainingImageSlots = Math.max(0, Math.min(6, remaining));
+            section.hidden = remainingImageSlots < 1;
+            input.disabled = remainingImageSlots < 1;
+            root.querySelector('[data-image-capacity]').textContent = 'تعداد تصاویر ثبت‌شده: ' +
+                String(Number(data.image_count || (6 - remainingImageSlots))) +
+                ' از ۶ · ظرفیت باقی‌مانده: ' + String(remainingImageSlots);
+            if (remainingImageSlots < 1) {
+                supplementaryFiles = [];
+                input.value = '';
+                root.querySelector('[data-supplementary-files]').textContent = '';
+                button.disabled = true;
+            } else {
+                button.disabled = supplementaryFiles.length < 1;
+            }
+        }
+
+        var supplementaryInput = root.querySelector('[data-supplementary-input]');
+        supplementaryInput.addEventListener('change', function () {
+            var incoming = Array.prototype.slice.call(supplementaryInput.files || []);
+            supplementaryFiles = [];
+            var limit = Math.min(3, remainingImageSlots);
+            incoming.forEach(function (file) {
+                if (supplementaryFiles.length >= limit) { return; }
+                if (file.size < 1 || file.size > (cfg.maxFileBytes || 8388608)) {
+                    root.querySelector('[data-supplementary-feedback]').textContent = 'حجم هر تصویر باید حداکثر ۸ مگابایت باشد.';
+                    return;
+                }
+                if (!/^image\\/(jpeg|png|webp)$/.test(file.type)) {
+                    root.querySelector('[data-supplementary-feedback]').textContent = 'فقط تصاویر JPG، PNG و WEBP مجاز هستند.';
+                    return;
+                }
+                supplementaryFiles.push(file);
+            });
+            supplementaryInput.value = '';
+            root.querySelector('[data-supplementary-files]').textContent = supplementaryFiles.length
+                ? 'فایل‌های انتخاب‌شده: ' + supplementaryFiles.map(function (file) { return file.name; }).join('، ')
+                : '';
+            root.querySelector('[data-upload-supplementary]').disabled = supplementaryFiles.length < 1;
+            if (incoming.length > limit) {
+                root.querySelector('[data-supplementary-feedback]').textContent = 'با توجه به ظرفیت باقی‌مانده، حداکثر ' + limit + ' تصویر می‌توانید انتخاب کنید.';
+            }
+        });
+
+        root.querySelector('[data-upload-supplementary]').addEventListener('click', function () {
+            var feedback = root.querySelector('[data-supplementary-feedback]');
+            if (!currentRequestId || !currentRequestToken) {
+                feedback.textContent = 'ابتدا از طریق لینک اختصاصی وارد درخواست خود شوید.';
+                return;
+            }
+            if (!supplementaryFiles.length) {
+                feedback.textContent = 'حداقل یک تصویر برای ارسال انتخاب کنید.';
+                return;
+            }
+            if (supplementaryFiles.length > Math.min(3, remainingImageSlots)) {
+                feedback.textContent = 'تعداد تصاویر انتخاب‌شده از ظرفیت باقی‌مانده بیشتر است.';
+                return;
+            }
+
+            var payload = new FormData();
+            supplementaryFiles.forEach(function (file, index) {
+                payload.append('images[' + index + ']', file, file.name);
+            });
+
+            var button = root.querySelector('[data-upload-supplementary]');
+            setBusy(button, true, 'در حال بارگذاری...');
+            request('requests/' + currentRequestId + '/images', {
+                method: 'POST',
+                headers: { 'X-ORIA-Request-Token': currentRequestToken },
+                body: payload
+            }).then(function (data) {
+                supplementaryFiles = [];
+                root.querySelector('[data-supplementary-files]').textContent = '';
+                feedback.textContent = data.message || 'تصاویر تکمیلی ثبت شدند.';
+                updateSupplementaryCapacity(data);
+                refreshRequestStatus();
+            }).catch(function (error) {
+                feedback.textContent = error.message || 'بارگذاری تصاویر انجام نشد. دوباره تلاش کنید.';
+            }).finally(function () {
+                setBusy(button, false);
+                button.disabled = supplementaryFiles.length < 1 || remainingImageSlots < 1;
+            });
+        });
 
         function refreshRequestStatus() {
             if (!currentRequestId || !currentRequestToken) { return; }
