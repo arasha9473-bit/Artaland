@@ -4,7 +4,7 @@ Standalone WordPress plugin for office renovation lead capture, customer managem
 
 ## Current release
 
-**0.7.0 — SMS settings redesign, AI API onboarding, and Persian quick-start guide**
+**0.8.0 — Customer/admin visual refresh, simplified request status, SMS pattern examples, and provider diagnostics**
 
 ### Included
 - Standalone WordPress plugin bootstrap and versioned custom tables.
@@ -18,7 +18,7 @@ Standalone WordPress plugin for office renovation lead capture, customer managem
 - Request creation requires a verified mobile token, privacy consent, and 1–3 valid initial project images.
 - Customers can add up to three supplemental images later from their private tracking page (six images total per request); each additional upload batch accepts up to three images.
 - Private image storage with admin-only viewing and EXIF stripping when GD is available.
-- Request detail screen with private image previews, sales status, assignee, internal notes, and activity history.
+- Request detail screen with private image previews, request status, analysis report, and activity history.
 - Search and pagination for customer and request admin tables.
 - Consent-gated vision analysis using Groq Qwen 3.8 27B or Gemini 3.5 Flash-Lite.
 - Background analysis queue, bounded retry for temporary provider/network errors, run history, and manual rerun from the request detail page.
@@ -47,6 +47,14 @@ Standalone WordPress plugin for office renovation lead capture, customer managem
 Copy the repository directory into wp-content/plugins/office-renovation-ai/, activate Office Renovation AI, and configure the plugin settings.
 
 Add the shortcode `[office_renovation_assistant]` to the page where customers should submit renovation requests. The shortcode loads the form assets only on pages where it is used.
+
+## نمونه متن پترن‌های پیامک
+
+در تب «پیامک و تأیید موبایل» نمونه‌های زیر نمایش داده می‌شوند. آن‌ها را به‌عنوان الگوی اولیه در پنل ملی پیامک ثبت و پس از تأیید، Body ID همان پترن را در افزونه وارد کنید. متن‌ها باید با قواعد جاری پنل و خط خدماتی شما تطبیق داده شوند:
+
+- **OTP:** `کد تأیید آرتالند: {{code}}` — یک متغیر کد.
+- **پیام مشتری:** `مشتری گرامی {{name}}، درخواست بازسازی دفتر شما با شماره {{request_id}} در آرتالند ثبت شد.` — متغیرها به‌ترتیب `{{name}}` و `{{request_id}}`.
+- **اعلان مدیر:** `درخواست جدید آرتالند؛ نام: {{name}}؛ موبایل: {{phone}}؛ شماره درخواست: {{request_id}}؛ شهر: {{city}}.` — متغیرها به‌ترتیب `{{name}}`، `{{phone}}`، `{{request_id}}` و `{{city}}`.
 
 ## MelliPayamak pattern configuration
 
@@ -179,7 +187,7 @@ The selected provider is configured under Settings → AI:
 - Gemini: default model `gemini-3.5-flash-lite`. The older `gemini-2.5-flash` setting is migrated to this model on upgrade.
 - Auto-analysis can be disabled; a manager can still manually start a report from the request detail screen, but only when the customer's AI-processing consent is recorded.
 - Temporary transport, 429, and 5xx errors may be retried up to the configured limit. Other errors require a manual rerun.
-- Every attempt is recorded with provider, model, prompt version, status, runtime, and safe error code. Raw images, prompt text, OTP, and provider keys are not written into the analysis log.
+- Every attempt is recorded with provider, model, prompt version, status, runtime, and safe error code. On provider HTTP errors, a sanitized provider error code/message is shown in the request activity history; API keys, raw images, prompts, and OTPs are never included.
 
 Only project data needed for assessment is sent; name and phone are not added to the AI prompt or public report. Configured email/telephone fields and custom field keys that appear to contain identity data are omitted. User-entered free text may still contain personal details, so the consent text explicitly warns the customer. Lead-priority scoring is kept inside the admin/sales workflow and is not returned by the public request API.
 
@@ -191,9 +199,11 @@ For reliable background processing in production, configure a real server cron t
 
 ## Admin pages
 
+The WordPress admin and customer-facing form use a refreshed Artaland visual system with responsive layouts, clearer hierarchy, calmer cards, and consistent form/table styling.
+
 - Dashboard: customer and request totals.
 - Customers: verified/unverified mobile status and company.
-- Requests: searchable and paginated list; request detail, private image previews, lead status, assigned user, internal sales notes, and activity timeline.
+- Requests: searchable and paginated list; request detail, private image previews, simple request status, analysis report, and activity timeline.
 - SMS Logs: masked recipient, message purpose, body ID, provider record ID, accepted/failed status, and safe error metadata.
 - Settings: general, configurable form fields, SMS/OTP patterns, AI provider settings, and privacy retention.
 
