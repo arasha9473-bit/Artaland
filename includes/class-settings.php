@@ -57,12 +57,12 @@ final class ORIA_Settings
 
     public static function default_fields()
     {
-        $office_image = ORIA_URL . 'assets/images/project-office.svg';
-        $building_image = ORIA_URL . 'assets/images/project-building.svg';
-        $home_image = ORIA_URL . 'assets/images/project-apartment.svg';
-        $meeting_image = ORIA_URL . 'assets/images/area-meeting.svg';
-        $clean_image = ORIA_URL . 'assets/images/style-minimal.svg';
-        $warm_image = ORIA_URL . 'assets/images/area-living.svg';
+        $office_image = 'assets/images/project-office.svg';
+        $building_image = 'assets/images/project-building.svg';
+        $home_image = 'assets/images/project-apartment.svg';
+        $meeting_image = 'assets/images/area-meeting.svg';
+        $clean_image = 'assets/images/style-minimal.svg';
+        $warm_image = 'assets/images/area-living.svg';
 
         return array(
             array('key' => 'company_name', 'label' => 'نام شرکت یا مجموعه', 'type' => 'text', 'section' => 'contact', 'project_types' => array('all'), 'required' => 0, 'enabled' => 1, 'options' => array()),
@@ -216,6 +216,29 @@ final class ORIA_Settings
             }
             update_option(self::FIELDS_KEY, $fields, false);
             update_option('oria_form_schema_version', 3, false);
+        }
+
+        if ($version < 4) {
+            foreach ($fields as &$saved_field) {
+                if (!is_array($saved_field) || empty($saved_field['options']) || !is_array($saved_field['options'])) { continue; }
+                foreach ($saved_field['options'] as &$saved_option) {
+                    $parts = explode('|', (string) $saved_option, 3);
+                    if (count($parts) !== 3) { continue; }
+                    $image_path = trim($parts[2]);
+                    $plugin_image_prefix = trailingslashit(ORIA_URL) . 'assets/images/';
+                    if (strpos($image_path, $plugin_image_prefix) === 0) {
+                        $image_path = 'assets/images/' . substr($image_path, strlen($plugin_image_prefix));
+                    } elseif (strpos($image_path, 'assets/images/') !== 0) {
+                        // Do not keep any third-party image dependency in saved form options.
+                        $image_path = '';
+                    }
+                    $saved_option = trim($parts[0]) . '|' . trim($parts[1]) . '|' . $image_path;
+                }
+                unset($saved_option);
+            }
+            unset($saved_field);
+            update_option(self::FIELDS_KEY, $fields, false);
+            update_option('oria_form_schema_version', 4, false);
         }
 
         $fields = array_values(array_filter($fields, 'is_array'));
@@ -603,7 +626,7 @@ final class ORIA_Settings
 
         self::open_form('fields');
         echo '<h2>مدیریت فیلدهای فرم مشتری</h2>';
-        echo '<p class="description">نام، موبایل و OTP به‌عنوان فیلدهای امنیتی ثابت باقی می‌مانند. فیلدهای دیگر را در بخش‌های تماس، مشخصات ملک، نیازها، ترجیحات و توضیحات تکمیلی اضافه/حذف کنید و برای هر نوع ملک محدود کنید. برای «انتخاب تصویری» و «انتخاب چندتصویری» هر گزینه را به شکل عنوان|مقدار|URL تصویر در یک خط وارد کنید.</p>';
+        echo '<p class="description">نام، موبایل و OTP به‌عنوان فیلدهای امنیتی ثابت باقی می‌مانند. فیلدهای دیگر را در بخش‌های تماس، مشخصات ملک، نیازها، ترجیحات و توضیحات تکمیلی اضافه/حذف کنید و برای هر نوع ملک محدود کنید. برای «انتخاب تصویری» و «انتخاب چندتصویری» هر گزینه را به شکل عنوان|مقدار|مسیر تصویر در assets/images افزونه وارد کنید؛ مانند assets/images/style-minimal.svg. تصویر بیرونی پذیرفته نمی‌شود.</p>';
         echo '<table class="widefat striped oria-fields-table"><thead><tr><th>فعال</th><th>کلید فنی</th><th>عنوان نمایشی</th><th>نوع</th><th>بخش فرم</th><th>مخصوص نوع ملک</th><th>اجباری</th><th>گزینه‌ها</th><th>حذف</th><th>ترتیب</th></tr></thead><tbody id="oria-fields-body">';
 
         foreach ($fields as $index => $field) {
