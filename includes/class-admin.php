@@ -10,6 +10,7 @@ final class ORIA_Admin
         add_action('admin_post_oria_update_request', array(__CLASS__, 'handle_update_request'));
         add_action('admin_post_oria_private_media', array(__CLASS__, 'handle_private_media'));
         add_action('admin_post_oria_run_analysis', array(__CLASS__, 'handle_run_analysis'));
+        add_action('admin_post_oria_issue_tracking_link', array(__CLASS__, 'handle_issue_tracking_link'));
     }
 
     public static function register_menu()
@@ -248,6 +249,25 @@ final class ORIA_Admin
         }
         echo '<div class="oria-admin-detail-head"><div><span>پرونده پروژه</span><h1>درخواست شماره #' . esc_html($row->id) . '</h1><p>' . esc_html($row->created_at) . '</p></div><span class="oria-admin-status is-gold">' . esc_html(self::status_label($row->status)) . '</span></div>';
 
+        $tracking_key = 'oria_admin_tracking_link_' . get_current_user_id() . '_' . absint($request_id);
+        $issued_tracking_url = get_transient($tracking_key);
+        if (isset($_GET['oria_tracking']) && sanitize_key(wp_unslash($_GET['oria_tracking'])) === 'issued') {
+            echo '<div class="notice notice-success inline"><p>لینک اختصاصی جدید صادر شد. لینک قبلی این درخواست دیگر معتبر نیست؛ لینک زیر را برای مشتری ارسال کنید.</p></div>';
+        }
+        echo '<section class="oria-admin-panel oria-admin-tracking-panel"><div class="oria-admin-panel-title"><h2>لینک اختصاصی پیگیری مشتری</h2><span class="oria-admin-status is-green">دسترسی امن</span></div>';
+        echo '<p>مشتری با این لینک می‌تواند صفحه گزارش را دوباره باز کند. صدور لینک جدید، لینک قبلی همین درخواست را باطل می‌کند.</p>';
+        if ($issued_tracking_url) {
+            echo '<label class="oria-admin-tracking-label" for="oria-customer-tracking-link">لینک آماده ارسال به مشتری</label>';
+            echo '<div class="oria-admin-tracking-controls"><input type="text" id="oria-customer-tracking-link" readonly value="' . esc_attr($issued_tracking_url) . '"><button type="button" class="button button-primary" data-copy-request-link>کپی لینک</button><a class="button" href="' . esc_url($issued_tracking_url) . '" target="_blank" rel="noopener noreferrer">باز کردن صفحه مشتری</a></div>';
+        } else {
+            echo '<p class="oria-admin-info">برای این پرونده لینک تازه‌ای از پیشخوان صادر نشده است. در صورت نیاز می‌توانید لینک جدید بسازید.</p>';
+        }
+        echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" class="oria-issue-tracking-form">';
+        echo '<input type="hidden" name="action" value="oria_issue_tracking_link"><input type="hidden" name="request_id" value="' . esc_attr($request_id) . '">';
+        wp_nonce_field('oria_issue_tracking_link_' . $request_id);
+        submit_button('صدور لینک جدید برای مشتری', 'secondary', 'submit', false);
+        echo '</form><small class="description">لینک را فقط از طریق راه ارتباطی تأییدشده برای همان مشتری ارسال کنید.</small></section>';
+
         echo '<div class="oria-admin-detail-grid"><section class="oria-admin-panel"><h2>اطلاعات مشتری</h2>';
         echo '<dl class="oria-detail-list">';
         self::detail_item('نام مشتری', $row->full_name);
@@ -445,6 +465,76 @@ final class ORIA_Admin
         return isset($labels[$status]) ? $labels[$status] : sanitize_text_field($status);
     }
 
+    public static function handle_issue_tracking_link()
+    {
+        if (!current_user_can('manage_options')) { wp_die('دسترسی غیرمجاز', 403); }
+
+        $request_id = isset($_POST['request_id']) ? absint(wp_unslash($_POST['request_id'])) : 0;
+        check_admin_referer('oria_issue_tracking_link_' . $request_id);
+        if (!$request_id) { wp_die('شناسه درخواست معتبر نیست.', 400); }
+
+        global $wpdb;
+        $requests_table = ORIA_Database::table('requests');
+        $row = $wpdb->get_row($wpdb->prepare(
+            "SELECT id, customer_id FROM {$requests_table} WHERE id = %d LIMIT 1",
+            $request_id
+        ));
+        if (!$row) { wp_die('درخواست پیدا نشد.', 404); }
+
+        try {
+            $token = bin2hex(random_bytes(32));
+        } catch (Exception $e) {
+            wp_die('ساخت توکن امن ممکن نشد.', 500);
+        }
+
+        $updated = $wpdb->update(
+            $requests_table,
+            array('public_token' => hash_hmac('sha256', $token, wp_salt('auth'))),
+            array('id' => $request_id),
+            array('%s'),
+            array('%d')
+        );
+        if ($updated === false) { wp_die('ذخیره لینک اختصاصی انجام نشد.', 500); }
+
+        $page_url = self::customer_form_page_url();
+        $tracking_url = $page_url . '#oria-request=' . $request_id . '.' . $token;
+        $transient_key = 'oria_admin_tracking_link_' . get_current_user_id() . '_' . $request_id;
+        set_transient($transient_key, $tracking_url, 30 * MINUTE_IN_SECONDS);
+
+        $events_table = ORIA_Database::table('events');
+        $wpdb->insert($events_table, array(
+            'request_id' => $request_id,
+            'customer_id' => (int) $row->customer_id,
+            'actor_user_id' => get_current_user_id(),
+            'event_type' => 'customer_tracking_link_issued',
+            'event_data' => wp_json_encode(array('source' => 'admin', 'previous_token_invalidated' => true)),
+            'created_at' => ORIA_Database::now(),
+        ));
+
+        wp_safe_redirect(add_query_arg(
+            array('page' => 'oria-requests', 'request_id' => $request_id, 'oria_tracking' => 'issued'),
+            admin_url('admin.php')
+        ));
+        exit;
+    }
+
+    private static function customer_form_page_url()
+    {
+        $pages = get_posts(array(
+            'post_type' => 'page',
+            'post_status' => 'publish',
+            'numberposts' => 50,
+            'orderby' => 'ID',
+            'order' => 'ASC',
+        ));
+        foreach ($pages as $page) {
+            if ($page instanceof WP_Post && has_shortcode((string) $page->post_content, 'office_renovation_assistant')) {
+                return get_permalink($page->ID);
+            }
+        }
+        return home_url('/');
+    }
+
     public static function handle_run_analysis()
     {
         if (!current_user_can('manage_options')) { wp_die('دسترسی غیرمجاز', 403); }
@@ -609,6 +699,7 @@ final class ORIA_Admin
         $labels = array(
             'request_created' => 'درخواست ثبت شد',
             'customer_followup' => 'پیام یا درخواست تماس مشتری',
+            'customer_tracking_link_issued' => 'لینک پیگیری مشتری صادر شد',
             'customer_images_added' => 'تصاویر تکمیلی از طرف مشتری ارسال شد',
             'sales_updated' => 'اطلاعات پیگیری فروش به‌روزرسانی شد',
             'analysis_completed' => 'تحلیل تکمیل شد',
