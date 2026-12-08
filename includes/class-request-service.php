@@ -53,6 +53,11 @@ final class ORIA_Request_Service
         $verification_token = isset($request['verification_token']) ? sanitize_text_field($request['verification_token']) : '';
         $company = isset($request['company_name']) ? sanitize_text_field($request['company_name']) : '';
         $job_title = isset($request['job_title']) ? sanitize_text_field($request['job_title']) : '';
+        $project_type = sanitize_key((string) $request->get_param('project_type'));
+        $allowed_project_types = array('office', 'administrative_building', 'residential_apartment');
+        if (!in_array($project_type, $allowed_project_types, true)) {
+            return new WP_Error('oria_invalid_project_type', 'نوع ملک یا پروژه را انتخاب کنید.', array('status' => 400));
+        }
         $form_data = $request->get_param('form_data');
         if (is_string($form_data)) {
             $decoded_form = json_decode($form_data, true);
@@ -77,7 +82,7 @@ final class ORIA_Request_Service
             return new WP_Error('oria_privacy_consent_required', 'برای ثبت درخواست باید با سیاست حریم خصوصی موافقت کنید.', array('status' => 400));
         }
 
-        $validated_fields = self::validate_form_data($form_data);
+        $validated_fields = self::validate_form_data($form_data, $project_type);
         if (is_wp_error($validated_fields)) { return $validated_fields; }
 
         $preferences = $request->get_param('preferences');
@@ -159,7 +164,7 @@ final class ORIA_Request_Service
             'customer_id' => $customer_id,
             'status' => 'submitted',
             'lead_score' => $lead_score,
-            'project_type' => 'office',
+            'project_type' => $project_type,
             'city' => $city,
             'area_sqm' => $area_sqm,
             'form_data' => wp_json_encode($validated_fields),
@@ -458,7 +463,7 @@ final class ORIA_Request_Service
         ));
     }
 
-    private static function validate_form_data(array $form_data)
+    private static function validate_form_data(array $form_data, $project_type = 'office')
     {
         $fields = ORIA_Settings::form_fields(false);
         $validated = array();
@@ -466,6 +471,8 @@ final class ORIA_Request_Service
         foreach ($fields as $field) {
             $key = isset($field['key']) ? sanitize_key($field['key']) : '';
             if ($key === '') { continue; }
+            $scope = isset($field['project_types']) && is_array($field['project_types']) ? $field['project_types'] : array('all');
+            if (!in_array('all', $scope, true) && !in_array($project_type, $scope, true)) { continue; }
 
             $has_value = array_key_exists($key, $form_data);
             $raw = $has_value ? $form_data[$key] : null;
@@ -505,9 +512,15 @@ final class ORIA_Request_Service
                     }
                     break;
                 case 'select':
+                case 'image_select':
                     $value = sanitize_text_field((string) $raw);
                     $options = isset($field['options']) && is_array($field['options']) ? $field['options'] : array();
-                    if (!in_array($value, $options, true)) {
+                    $allowed_values = array();
+                    foreach ($options as $option) {
+                        $parts = explode('|', (string) $option);
+                        $allowed_values[] = isset($parts[1]) && trim($parts[1]) !== '' ? trim($parts[1]) : trim($parts[0]);
+                    }
+                    if (!in_array($value, $allowed_values, true)) {
                         return new WP_Error('oria_invalid_select', 'یکی از گزینه‌های انتخاب‌شده معتبر نیست.', array('status' => 400));
                     }
                     break;
