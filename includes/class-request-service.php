@@ -482,11 +482,37 @@ final class ORIA_Request_Service
             }
 
             if (!$has_value || $raw === null || $raw === '') { continue; }
+            $type = isset($field['type']) ? $field['type'] : 'text';
+
+            if ($type === 'image_multi_select') {
+                if (!is_array($raw)) {
+                    return new WP_Error('oria_invalid_field_value', 'مقدار یکی از گزینه‌های تصویری معتبر نیست.', array('status' => 400));
+                }
+                $options = isset($field['options']) && is_array($field['options']) ? $field['options'] : array();
+                $allowed_values = array();
+                foreach ($options as $option) {
+                    $parts = explode('|', (string) $option);
+                    $allowed_values[] = isset($parts[1]) && trim($parts[1]) !== '' ? trim($parts[1]) : trim($parts[0]);
+                }
+                $clean_values = array();
+                foreach ($raw as $raw_value) {
+                    if (!is_scalar($raw_value)) { continue; }
+                    $choice = sanitize_text_field((string) $raw_value);
+                    if (!in_array($choice, $allowed_values, true)) {
+                        return new WP_Error('oria_invalid_select', 'یکی از گزینه‌های تصویری انتخاب‌شده معتبر نیست.', array('status' => 400));
+                    }
+                    if (!in_array($choice, $clean_values, true)) { $clean_values[] = $choice; }
+                }
+                if (!empty($field['required']) && empty($clean_values)) {
+                    return new WP_Error('oria_required_field', 'حداقل یک گزینه برای فیلد «' . sanitize_text_field($field['label']) . '» انتخاب کنید.', array('status' => 400));
+                }
+                $validated[$key] = $clean_values;
+                continue;
+            }
+
             if (!is_scalar($raw)) {
                 return new WP_Error('oria_invalid_field_value', 'مقدار یکی از فیلدهای فرم معتبر نیست.', array('status' => 400));
             }
-
-            $type = isset($field['type']) ? $field['type'] : 'text';
             $value = '';
 
             switch ($type) {
