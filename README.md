@@ -191,6 +191,8 @@ For reliable background processing in production, configure a real server cron t
 
 ## SMS log privacy
 
+- Customer tracking URLs contain a private bearer token in the URL fragment. Anyone with that link can view the request status/report and submit follow-up messages; customers should keep it private.
+
 The log deliberately excludes OTP codes, pattern values, rendered message text, provider usernames/passwords, and full phone numbers.
 
 A state of accepted by provider means MelliPayamak returned a positive record ID; it does not independently prove final delivery to the handset.
