@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 540" role="img" aria-label="کلاسیک و لوکس">
+<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#eee6d9"/><stop offset="1" stop-color="#fbfaf6"/></linearGradient><linearGradient id="glass" x2="1" y2="1"><stop stop-color="#d6e6df"/><stop offset="1" stop-color="#8ba99b"/></linearGradient></defs>
+<rect width="800" height="540" fill="url(#bg)"/><rect y="430" width="800" height="110" fill="#b8a17f"/><path d="M0 430H800" stroke="#8c887c" stroke-width="5"/>
+<rect x="45" y="55" width="180" height="215" rx="7" fill="#c4d2ca"/><rect x="58" y="68" width="154" height="188" rx="3" fill="url(#glass)"/><path d="M135 68V256M58 160H212" stroke="#f8f5ed" stroke-width="8"/>
+<rect x="0" y="0" width="800" height="540" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="12"/>
+<rect x="180" y="302" width="440" height="28" rx="5" fill="#7f6045"/><rect x="200" y="330" width="16" height="104" fill="#66513e"/><rect x="580" y="330" width="16" height="104" fill="#66513e"/><rect x="265" y="240" width="260" height="60" rx="8" fill="#a5b1a4"/><rect x="290" y="252" width="210" height="30" rx="4" fill="#e5e9df"/><rect x="345" y="330" width="110" height="90" rx="9" fill="#465b50"/><rect x="370" y="340" width="60" height="48" rx="7" fill="#91a696"/>
+<path d="M700 430V280" stroke="#6b7b69" stroke-width="10"/><circle cx="700" cy="255" r="47" fill="#b49a60"/><circle cx="700" cy="255" r="30" fill="#a9b99f"/>
+<rect x="35" y="465" width="730" height="48" rx="14" fill="#17261f" fill-opacity=".82"/><text x="735" y="495" text-anchor="end" fill="#fff" font-family="Tahoma,Arial,sans-serif" font-size="22">کلاسیک و لوکس</text>
+</svg>
