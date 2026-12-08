@@ -4,7 +4,7 @@ Standalone WordPress plugin for office renovation lead capture, customer managem
 
 ## Current release
 
-**0.9.3 — Customer tracking link reissue from admin, local-only illustrations, and resilient report delivery**
+**0.9.4 — Validated admin tracking-link reissue, local-only illustrations, and resilient customer report delivery**
 
 ### Included
 - Standalone WordPress plugin bootstrap and versioned custom tables.
