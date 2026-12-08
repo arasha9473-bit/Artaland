@@ -4,7 +4,7 @@ Standalone WordPress plugin for office renovation lead capture, customer managem
 
 ## Current release
 
-**0.9.2 — Visible customer tracking links, local-only bundled illustrations, resilient report delivery, and admin label improvements**
+**0.9.3 — Customer tracking link reissue from admin, local-only illustrations, and resilient report delivery**
 
 ### Included
 - Standalone WordPress plugin bootstrap and versioned custom tables.
@@ -99,7 +99,7 @@ Constants override credentials entered in the settings screen.
 
 ## Customer tracking link
 
-After submission the customer receives a private link on the success screen. It contains the request number and a 256-bit random access token in the URL fragment; the token is not sent to the web server on ordinary page loads. The frontend uses it to fetch the report from the authenticated-by-token REST endpoint. The customer should save the link privately and avoid forwarding it to untrusted people.
+After submission the customer receives a private link on the success screen. It contains the request number and a 256-bit random access token in the URL fragment; the token is not sent to the web server on ordinary page loads. The frontend uses it to fetch the report from the authenticated-by-token REST endpoint. The customer should save the link privately and avoid forwarding it to untrusted people. Administrators can also issue a replacement link from the request detail page for older requests; issuing a new link invalidates the previous token.
 
 ## GapGPT AI setup
 
