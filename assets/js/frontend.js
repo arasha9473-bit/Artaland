@@ -111,7 +111,7 @@
                 radio.setAttribute('aria-label', option.label);
                 label.appendChild(radio);
                 if (option.image) {
-                    var atlasMatch = option.image.match(/^(.*artaland-interior-atlas\\.svg)#slot-([0-5])$/i);
+                    var atlasMatch = option.image.match(/^(.*artaland-interior-atlas\.svg)#slot-([0-5])$/i);
                     if (atlasMatch) {
                         var photo = el('span', 'oria-photo-tile');
                         photo.dataset.photoSlot = atlasMatch[2];
