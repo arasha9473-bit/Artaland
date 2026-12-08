@@ -245,7 +245,7 @@ final class ORIA_Settings
             $active = 'general';
         }
 
-        echo '<div class="wrap" dir="rtl"><h1>تنظیمات Office Renovation AI</h1>';
+        echo '<div class="wrap oria-admin-wrap oria-settings-wrap" dir="rtl"><div class="oria-settings-heading"><span>ARTALAND · CONTROL CENTER</span><h1>تنظیمات آرتالند</h1><p>پیکربندی فرم، پیامک، هوش مصنوعی و حریم خصوصی</p></div>';
 
         if (isset($_GET['oria_saved']) && sanitize_text_field(wp_unslash($_GET['oria_saved'])) === '1') {
             echo '<div class="notice notice-success is-dismissible"><p>تنظیمات ذخیره شد.</p></div>';
