@@ -65,6 +65,9 @@ final class ORIA_Settings
         $warm_image = 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=900&q=80';
 
         return array(
+            array('key' => 'company_name', 'label' => 'نام شرکت یا مجموعه', 'type' => 'text', 'section' => 'contact', 'project_types' => array('all'), 'required' => 0, 'enabled' => 1, 'options' => array()),
+            array('key' => 'job_title', 'label' => 'سمت یا نقش شما', 'type' => 'text', 'section' => 'contact', 'project_types' => array('all'), 'required' => 0, 'enabled' => 1, 'options' => array()),
+            array('key' => 'contact_email', 'label' => 'ایمیل برای مکاتبات (اختیاری)', 'type' => 'email', 'section' => 'contact', 'project_types' => array('all'), 'required' => 0, 'enabled' => 1, 'options' => array()),
             array('key' => 'city', 'label' => 'شهر پروژه', 'type' => 'text', 'section' => 'property', 'project_types' => array('all'), 'required' => 1, 'enabled' => 1, 'options' => array()),
             array('key' => 'area_sqm', 'label' => 'متراژ تقریبی ملک (مترمربع)', 'type' => 'number', 'section' => 'property', 'project_types' => array('all'), 'required' => 1, 'enabled' => 1, 'options' => array()),
             array('key' => 'building_age', 'label' => 'سن تقریبی ساختمان', 'type' => 'select', 'section' => 'property', 'project_types' => array('all'), 'required' => 0, 'enabled' => 1, 'options' => array('نوساز یا کمتر از ۵ سال', '۵ تا ۱۰ سال', '۱۰ تا ۲۰ سال', 'بیش از ۲۰ سال', 'نامشخص')),
@@ -222,7 +225,7 @@ final class ORIA_Settings
                 $label = isset($raw_field['label']) ? sanitize_text_field($raw_field['label']) : '';
                 $type = isset($raw_field['type']) ? sanitize_key($raw_field['type']) : 'text';
 
-                if ($key === '' || in_array($key, array('full_name', 'phone', 'company_name', 'job_title', 'privacy_consent', 'ai_processing_consent', 'project_type'), true) || $label === '' || !in_array($type, $allowed_types, true) || in_array($key, $used_keys, true)) {
+                if ($key === '' || in_array($key, array('full_name', 'phone', 'privacy_consent', 'ai_processing_consent', 'project_type'), true) || $label === '' || !in_array($type, $allowed_types, true) || in_array($key, $used_keys, true)) {
                     continue;
                 }
 
