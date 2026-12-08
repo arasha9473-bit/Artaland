@@ -35,16 +35,10 @@ final class ORIA_OTP_Service
                 foreach ($field['options'] as $raw_option) {
                     $parts = explode('|', sanitize_text_field((string) $raw_option), 3);
                     if (count($parts) === 3) {
-                        $image_value = trim($parts[2]);
-                        $slot = '';
-                        if (preg_match('/^(.*?)(#slot-[0-5])$/', $image_value, $image_match)) {
-                            $image_value = $image_match[1];
-                            $slot = $image_match[2];
-                        }
-                        $image_path = ltrim($image_value, '/');
+                        $image_path = ltrim(trim($parts[2]), '/');
                         $local_file = ORIA_PATH . $image_path;
                         if (strpos($image_path, 'assets/images/') === 0 && is_file($local_file)) {
-                            $parts[2] = esc_url_raw(ORIA_URL . $image_path) . $slot;
+                            $parts[2] = esc_url_raw(ORIA_URL . $image_path);
                         } else {
                             $parts[2] = '';
                         }
