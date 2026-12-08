@@ -52,7 +52,74 @@ final class ORIA_Settings
             'gemini_api_key' => '',
             'image_retention_days' => 90,
             'incomplete_retention_days' => 30,
+            'contact_box_enabled' => 1,
+            'contact_title' => 'برای ادامه مسیر بازسازی، با مشاور آرتالند در ارتباط باشید',
+            'contact_description' => 'برای دریافت مشاوره، بررسی حضوری یا هماهنگی جلسه، یکی از راه‌های ارتباطی زیر را انتخاب کنید.',
+            'contact_methods' => '',
         );
+    }
+
+    public static function contact_methods()
+    {
+        $raw = (string) self::get('contact_methods', '');
+        $lines = preg_split('/\r\n|\r|\n/', $raw);
+        $methods = array();
+        $defaults = array(
+            'phone' => 'تماس تلفنی',
+            'whatsapp' => 'واتساپ',
+            'email' => 'ایمیل',
+            'url' => 'صفحه مشاوره',
+        );
+
+        foreach ($lines as $line) {
+            $parts = array_map('trim', explode('|', (string) $line, 4));
+            if (count($parts) < 3) { continue; }
+            $type = sanitize_key($parts[0]);
+            if (!isset($defaults[$type])) { continue; }
+            $title = sanitize_text_field($parts[1]);
+            $value = trim($parts[2]);
+            $button = isset($parts[3]) ? sanitize_text_field($parts[3]) : '';
+            if ($title === '' || $value === '') { continue; }
+
+            $href = '';
+            $external = false;
+            if ($type === 'phone') {
+                $number = preg_replace('/[^0-9+]/', '', $value);
+                $number = preg_replace('/(?!^)\+/', '', $number);
+                if (strlen(preg_replace('/\D/', '', $number)) < 7) { continue; }
+                $href = 'tel:' . $number;
+                $value = $number;
+            } elseif ($type === 'whatsapp') {
+                $number = preg_replace('/\D/', '', $value);
+                if (strpos($number, '00') === 0) { $number = substr($number, 2); }
+                if (strlen($number) < 8 || strlen($number) > 15) { continue; }
+                $href = 'https://wa.me/' . $number;
+                $value = $number;
+                $external = true;
+            } elseif ($type === 'email') {
+                $email = sanitize_email($value);
+                if (!$email || !is_email($email)) { continue; }
+                $href = 'mailto:' . $email;
+                $value = $email;
+            } elseif ($type === 'url') {
+                $url = esc_url_raw($value, array('http', 'https'));
+                $scheme = $url ? strtolower((string) wp_parse_url($url, PHP_URL_SCHEME)) : '';
+                if (!$url || !in_array($scheme, array('http', 'https'), true)) { continue; }
+                $href = $url;
+                $value = $url;
+                $external = true;
+            }
+
+            $methods[] = array(
+                'type' => $type,
+                'title' => $title,
+                'value' => $value,
+                'button' => $button !== '' ? $button : $defaults[$type],
+                'href' => $href,
+                'external' => $external,
+            );
+        }
+        return $methods;
     }
 
     public static function default_fields()
@@ -471,6 +538,11 @@ final class ORIA_Settings
             if ($groq_key !== '') { $settings['ai_api_key'] = $groq_key; }
             if ($gemini_key !== '') { $settings['gemini_api_key'] = $gemini_key; }
             if ($gapgpt_key !== '') { $settings['gapgpt_api_key'] = $gapgpt_key; }
+        } elseif ($tab === 'contact') {
+            $settings['contact_box_enabled'] = !empty($_POST['contact_box_enabled']) ? 1 : 0;
+            $settings['contact_title'] = isset($_POST['contact_title']) ? sanitize_text_field(wp_unslash($_POST['contact_title'])) : $settings['contact_title'];
+            $settings['contact_description'] = isset($_POST['contact_description']) ? sanitize_textarea_field(wp_unslash($_POST['contact_description'])) : $settings['contact_description'];
+            $settings['contact_methods'] = isset($_POST['contact_methods']) ? sanitize_textarea_field(wp_unslash($_POST['contact_methods'])) : '';
         } elseif ($tab === 'privacy') {
             $settings['image_retention_days'] = self::bounded_int('image_retention_days', 90, 1, 365);
             $settings['incomplete_retention_days'] = self::bounded_int('incomplete_retention_days', 30, 1, 180);
@@ -493,6 +565,7 @@ final class ORIA_Settings
             'sms' => 'پیامک و تأیید موبایل',
             'ai' => 'هوش مصنوعی',
             'privacy' => 'حریم خصوصی',
+            'contact' => 'مشاور آرتالند',
             'guide' => 'راهنمای راه‌اندازی',
         );
 
@@ -617,6 +690,17 @@ final class ORIA_Settings
             echo '</tbody></table>';
             echo '<div class="notice notice-info inline"><p><strong>اتصال GapGPT:</strong> آدرس API سازگار با OpenAI به‌صورت داخلی روی https://api.gapgpt.app/v1 تنظیم شده است. کلید را از حساب GapGPT دریافت و بدون پیشوند Bearer در فیلد بالا قرار دهید. برای تحلیل تصاویر باید مدل انتخابی از ورودی تصویر پشتیبانی کند.</p><p><strong>دریافت کلید Groq (اختیاری):</strong> وارد <a href="https://console.groq.com/" target="_blank" rel="noopener noreferrer">کنسول Groq</a> شوید، حساب بسازید یا وارد شوید، بخش API Keys را باز کنید، کلید جدید بسازید و آن را در فیلد Groq وارد کنید.</p><p><strong>دریافت کلید Gemini:</strong> وارد <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio – API keys</a> شوید، با حساب Google وارد شوید، Create API key را بزنید و کلید را در فیلد Gemini وارد کنید.</p></div>';
             echo '<p class="description"><strong>پس از ورود کلید:</strong> سرویس اصلی را انتخاب و تنظیمات را ذخیره کنید. این صفحه تست هزینه‌دار API انجام نمی‌دهد؛ نخستین تحلیل واقعی بعد از ثبت درخواست و رضایت مستقل مشتری اجرا می‌شود. کلید را محرمانه نگه دارید. در پلن رایگان Gemini ممکن است محتوا برای بهبود سرویس استفاده شود؛ پیش از ارسال تصاویر حساس شرایط جاری ارائه‌دهنده را بررسی کنید.</p>';
+        } elseif ($tab === 'contact') {
+            echo '<h2>راه‌های تماس با مشاور آرتالند</h2>';
+            echo '<p class="description">گزینه‌های این بخش پس از نمایش گزارش تحلیل، در انتهای گزارش برای مشتری نشان داده می‌شوند. هر خط یک دکمه تماس مستقل می‌سازد.</p>';
+            echo '<table class="form-table"><tbody>';
+            echo '<tr><th scope="row">نمایش باکس مشاوره</th><td><label><input type="checkbox" name="contact_box_enabled" value="1" ' . checked(1, $s['contact_box_enabled'], false) . '> بعد از گزارش، باکس تماس با مشاور نمایش داده شود</label></td></tr>';
+            echo '<tr><th scope="row"><label for="contact_title">عنوان باکس</label></th><td><input class="large-text" id="contact_title" name="contact_title" value="' . esc_attr($s['contact_title']) . '"></td></tr>';
+            echo '<tr><th scope="row"><label for="contact_description">متن توضیح</label></th><td><textarea class="large-text" rows="3" id="contact_description" name="contact_description">' . esc_textarea($s['contact_description']) . '</textarea></td></tr>';
+            echo '<tr><th scope="row"><label for="contact_methods">گزینه‌های تماس</label></th><td><textarea class="large-text code" rows="8" id="contact_methods" name="contact_methods" placeholder="phone|تماس تلفنی|02112345678|تماس با مشاور&#10;whatsapp|واتساپ|989121234567|گفت‌وگو در واتساپ&#10;email|ایمیل|info@example.com|ارسال ایمیل&#10;url|فرم رزرو مشاوره|https://example.com/contact|ثبت درخواست جلسه">' . esc_textarea($s['contact_methods']) . '</textarea><p class="description">قالب هر خط: <code>نوع|عنوان|مقدار|متن دکمه</code>. نوع‌های مجاز: <code>phone</code>، <code>whatsapp</code>، <code>email</code> و <code>url</code>. برای واتساپ شماره را با کد کشور و فقط رقم وارد کنید؛ برای لینک، آدرس کامل http یا https باشد. نمونه‌ها را با اطلاعات واقعی آرتالند جایگزین کنید.</p></td></tr>';
+            echo '</tbody></table>';
+            $preview_methods = self::contact_methods();
+            echo '<div class="notice notice-info inline"><p><strong>تعداد گزینه‌های معتبر فعلی:</strong> ' . count($preview_methods) . '</p></div>';
         } elseif ($tab === 'privacy') {
             echo '<h2>نگهداری و حریم خصوصی</h2><p class="description">این مقادیر پیش‌فرض عملیاتی هستند و پیش از انتشار عمومی باید با سیاست حقوقی شرکت هماهنگ شوند.</p>';
             echo '<table class="form-table"><tbody>';
