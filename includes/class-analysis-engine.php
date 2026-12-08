@@ -485,14 +485,30 @@ final class ORIA_Analysis_Engine
         return is_array($decoded) ? $decoded : new WP_Error('oria_ai_invalid_json', 'پاسخ مدل در قالب JSON معتبر نبود.');
     }
 
-    public static function normalize_report($report)
+    public static function normalize_report($report, $require_recommendations = true)
     {
-        if (!is_array($report) || empty($report['summary']) || !is_string($report['summary'])) {
-            return new WP_Error('oria_report_invalid', 'ساختار گزارش تحلیل کامل نیست.');
+        if (!is_array($report)) {
+            return new WP_Error('oria_report_invalid', 'ساختار گزارش تحلیل معتبر نیست.');
+        }
+        $summary = '';
+        foreach (array('summary', 'executive_summary', 'overview', 'general_assessment') as $summary_key) {
+            if (isset($report[$summary_key]) && is_scalar($report[$summary_key])) {
+                $summary = self::clean_text($report[$summary_key], 1200);
+                if ($summary !== '') { break; }
+            }
+        }
+        if ($summary === '' && !$require_recommendations) {
+            $first_recommendation = isset($report['recommendations'][0]['detail']) ? self::clean_text($report['recommendations'][0]['detail'], 700) : '';
+            $summary = $first_recommendation !== ''
+                ? $first_recommendation
+                : 'گزارش ارزیابی پروژه تکمیل شده است. جزئیات مشاهدات و پیشنهادهای قابل بازیابی در بخش‌های بعدی نمایش داده می‌شوند.';
+        }
+        if ($summary === '') {
+            return new WP_Error('oria_report_invalid', 'خلاصه گزارش تحلیل وجود ندارد.');
         }
 
         $clean = array(
-            'summary' => self::clean_text($report['summary'], 1200),
+            'summary' => $summary,
             'space_type' => self::clean_text(isset($report['space_type']) ? $report['space_type'] : 'نامشخص', 180),
             'visual_observations' => array(),
             'strengths' => self::clean_string_list(isset($report['strengths']) ? $report['strengths'] : array(), 7),
@@ -586,7 +602,7 @@ final class ORIA_Analysis_Engine
             );
         }
 
-        if ($clean['summary'] === '' || empty($clean['recommendations'])) {
+        if ($clean['summary'] === '' || ($require_recommendations && empty($clean['recommendations']))) {
             return new WP_Error('oria_report_incomplete', 'گزارش تحلیل بخش‌های ضروری را ندارد.');
         }
         return $clean;
@@ -673,7 +689,9 @@ final class ORIA_Analysis_Engine
             "SELECT id, ai_processing_consent, analysis_status FROM {$requests} WHERE id = %d AND public_token = %s LIMIT 1",
             absint($request_id), $stored
         ));
-        if (!$request) { return new WP_Error('oria_report_not_found', 'درخواست یا توکن دسترسی معتبر نیست.', array('status' => 404)); }
+        if (!$request) {
+            return new WP_Error('oria_report_not_found', 'درخواست یا توکن دسترسی معتبر نیست.', array('status' => 404));
+        }
 
         $result = array(
             'request_id' => (int) $request->id,
@@ -682,51 +700,54 @@ final class ORIA_Analysis_Engine
             'report' => null,
         );
 
-        if (empty($request->ai_processing_consent)) {
+        // A persisted completed report is authoritative. Do not hide it because
+        // an older request row has a stale consent flag or a newer attempt changed
+        // the request-level state after the report was successfully saved.
+        $analysis = $wpdb->get_row($wpdb->prepare(
+            "SELECT report_json, completed_at
+             FROM {$analyses}
+             WHERE request_id = %d AND status = %s AND report_json <> ''
+             ORDER BY id DESC LIMIT 1",
+            (int) $request->id,
+            'completed'
+        ));
+        if ($analysis && !empty($analysis->report_json)) {
+            $decoded = json_decode((string) $analysis->report_json, true);
+            // Customer delivery must accept valid legacy reports that predate the
+            // expanded 2.0 report schema; the pipeline remains strict for new runs.
+            $normalized = self::normalize_report($decoded, false);
+            if (!is_wp_error($normalized)) {
+                $result['report'] = $normalized;
+                $result['status'] = 'completed';
+                $result['analysis_status'] = 'completed';
+                $result['report_updated_at'] = sanitize_text_field((string) $analysis->completed_at);
+            } else {
+                $result['status'] = 'report_unavailable';
+                $result['analysis_status'] = 'report_unavailable';
+                $result['report_error'] = 'invalid_saved_report';
+            }
+        } elseif (empty($request->ai_processing_consent)) {
             $result['status'] = 'not_consented';
             $result['analysis_status'] = 'not_consented';
         } else {
-            // Look up the latest successful report rather than blindly relying on
-            // the latest attempt row. A later transient retry must not hide a
-            // report which has already completed successfully.
-            $analysis = $wpdb->get_row($wpdb->prepare(
-                "SELECT report_json, completed_at
-                 FROM {$analyses}
-                 WHERE request_id = %d AND status = %s
+            $latest = $wpdb->get_row($wpdb->prepare(
+                "SELECT status, error_code FROM {$analyses}
+                 WHERE request_id = %d
                  ORDER BY id DESC LIMIT 1",
-                (int) $request->id,
-                'completed'
+                (int) $request->id
             ));
-            $report_loaded = false;
-            if ($analysis && !empty($analysis->report_json)) {
-                $decoded = json_decode((string) $analysis->report_json, true);
-                $normalized = self::normalize_report($decoded);
-                if (!is_wp_error($normalized)) {
-                    $result['report'] = $normalized;
-                    $result['status'] = 'completed';
-                    $result['analysis_status'] = 'completed';
-                    $result['report_updated_at'] = sanitize_text_field((string) $analysis->completed_at);
-                    $report_loaded = true;
-                }
-            }
-
-            if (!$report_loaded) {
-                $latest = $wpdb->get_row($wpdb->prepare(
-                    "SELECT status, error_code FROM {$analyses}
-                     WHERE request_id = %d
-                     ORDER BY id DESC LIMIT 1",
-                    (int) $request->id
-                ));
-                if ($latest && in_array(sanitize_key((string) $latest->status), array('queued', 'processing', 'retrying', 'failed'), true)) {
-                    $result['status'] = sanitize_key((string) $latest->status);
-                    $result['analysis_status'] = sanitize_key((string) $latest->status);
-                } elseif (sanitize_key((string) $request->analysis_status) === 'completed') {
+            if ($latest) {
+                $latest_status = sanitize_key((string) $latest->status);
+                if (in_array($latest_status, array('queued', 'processing', 'retrying', 'failed'), true)) {
+                    $result['status'] = $latest_status;
+                    $result['analysis_status'] = $latest_status;
+                } elseif ($latest_status === 'completed') {
                     $result['status'] = 'report_unavailable';
                     $result['analysis_status'] = 'report_unavailable';
-                } elseif (empty($request->analysis_status) || sanitize_key((string) $request->analysis_status) === 'not_started') {
-                    $result['status'] = 'queued';
-                    $result['analysis_status'] = 'queued';
                 }
+            } elseif (empty($request->analysis_status) || sanitize_key((string) $request->analysis_status) === 'not_started') {
+                $result['status'] = 'queued';
+                $result['analysis_status'] = 'queued';
             }
         }
 
