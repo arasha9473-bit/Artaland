@@ -83,7 +83,7 @@ final class ORIA_Frontend
                         <div class="oria-progress-line"></div>
                         <div class="oria-progress-step" data-progress="2"><b>۲</b><span>مشخصات دفتر</span></div>
                         <div class="oria-progress-line"></div>
-                        <div class="oria-progress-step" data-progress="3"><b>۳</b><span>ثبت درخواست</span></div>
+                        <div class="oria-progress-step" data-progress="3"><b>۳</b><span>پیگیری درخواست</span></div>
                     </div>
 
                     <div class="oria-alert" data-oria-alert role="status" aria-live="polite" hidden></div>
@@ -250,9 +250,9 @@ final class ORIA_Frontend
                                     <span>زمان مناسب تماس مجدد <small>اختیاری</small></span>
                                     <select name="callback_window">
                                         <option value="">درخواستی ندارم</option>
-                                        <option value="morning">صبح، ساعت ۹ تا ۱۲</option>
-                                        <option value="afternoon">ظهر تا عصر، ساعت ۱۲ تا ۱۷</option>
-                                        <option value="evening">عصر، ساعت ۱۷ تا ۲۰</option>
+                                        <option value="morning">صبح</option>
+                                        <option value="afternoon">بعدازظهر</option>
+                                        <option value="evening">عصر</option>
                                         <option value="anytime">هر زمان در ساعات کاری</option>
                                     </select>
                                 </label>
