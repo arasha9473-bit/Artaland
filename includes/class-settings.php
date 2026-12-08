@@ -40,8 +40,10 @@ final class ORIA_Settings
             'otp_ttl_minutes' => 5,
             'otp_resend_seconds' => 60,
             'otp_max_attempts' => 5,
-            'ai_provider' => 'groq',
+            'ai_provider' => 'gapgpt',
             'ai_model' => 'qwen/qwen3.8-27b',
+            'gapgpt_model' => 'gpt-4o-mini',
+            'gapgpt_api_key' => '',
             'ai_api_key' => '',
             'gemini_model' => 'gemini-3.5-flash-lite',
             'ai_auto_analyze' => 1,
@@ -55,11 +57,36 @@ final class ORIA_Settings
 
     public static function default_fields()
     {
+        $office_image = 'https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=900&q=80';
+        $building_image = 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=900&q=80';
+        $home_image = 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=900&q=80';
+        $meeting_image = 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=900&q=80';
+        $clean_image = 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=900&q=80';
+        $warm_image = 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=900&q=80';
+
         return array(
-            array('key' => 'city', 'label' => 'شهر پروژه', 'type' => 'text', 'required' => 1, 'enabled' => 1, 'options' => array()),
-            array('key' => 'area_sqm', 'label' => 'متراژ تقریبی دفتر (مترمربع)', 'type' => 'number', 'required' => 0, 'enabled' => 1, 'options' => array()),
-            array('key' => 'building_age', 'label' => 'سن تقریبی ساختمان', 'type' => 'select', 'required' => 0, 'enabled' => 1, 'options' => array('کمتر از ۵ سال', '۵ تا ۱۰ سال', '۱۰ تا ۲۰ سال', 'بیش از ۲۰ سال', 'نامشخص')),
-            array('key' => 'project_goal', 'label' => 'هدف اصلی از بازسازی', 'type' => 'textarea', 'required' => 1, 'enabled' => 1, 'options' => array()),
+            array('key' => 'city', 'label' => 'شهر پروژه', 'type' => 'text', 'section' => 'property', 'project_types' => array('all'), 'required' => 1, 'enabled' => 1, 'options' => array()),
+            array('key' => 'area_sqm', 'label' => 'متراژ تقریبی ملک (مترمربع)', 'type' => 'number', 'section' => 'property', 'project_types' => array('all'), 'required' => 1, 'enabled' => 1, 'options' => array()),
+            array('key' => 'building_age', 'label' => 'سن تقریبی ساختمان', 'type' => 'select', 'section' => 'property', 'project_types' => array('all'), 'required' => 0, 'enabled' => 1, 'options' => array('نوساز یا کمتر از ۵ سال', '۵ تا ۱۰ سال', '۱۰ تا ۲۰ سال', 'بیش از ۲۰ سال', 'نامشخص')),
+            array('key' => 'floor_number', 'label' => 'طبقه واحد / محل پروژه', 'type' => 'number', 'section' => 'property', 'project_types' => array('all'), 'required' => 0, 'enabled' => 1, 'options' => array()),
+            array('key' => 'employee_count', 'label' => 'تعداد تقریبی کارکنان', 'type' => 'number', 'section' => 'property', 'project_types' => array('office'), 'required' => 0, 'enabled' => 1, 'options' => array()),
+            array('key' => 'office_work_style', 'label' => 'نحوه چیدمان فضای کار', 'type' => 'image_select', 'section' => 'property', 'project_types' => array('office'), 'required' => 0, 'enabled' => 1, 'options' => array('فضای باز و تیمی|open_plan|' . $office_image, 'اتاق‌های مستقل|private_offices|' . $meeting_image, 'ترکیبی|hybrid|' . $clean_image)),
+            array('key' => 'meeting_rooms', 'label' => 'تعداد اتاق جلسه', 'type' => 'select', 'section' => 'property', 'project_types' => array('office'), 'required' => 0, 'enabled' => 1, 'options' => array('بدون اتاق جلسه', 'یک اتاق', '۲ تا ۳ اتاق', 'بیش از ۳ اتاق')),
+            array('key' => 'building_floors', 'label' => 'تعداد طبقات ساختمان', 'type' => 'number', 'section' => 'property', 'project_types' => array('administrative_building'), 'required' => 0, 'enabled' => 1, 'options' => array()),
+            array('key' => 'building_use', 'label' => 'کاربری غالب ساختمان', 'type' => 'image_select', 'section' => 'property', 'project_types' => array('administrative_building'), 'required' => 0, 'enabled' => 1, 'options' => array('اداری و شرکتی|office_building|' . $building_image, 'درمانی یا کلینیک|clinic|' . $clean_image, 'آموزشی|education|' . $meeting_image, 'چندمنظوره|mixed_use|' . $office_image)),
+            array('key' => 'building_occupied', 'label' => 'وضعیت بهره‌برداری ساختمان', 'type' => 'select', 'section' => 'property', 'project_types' => array('administrative_building'), 'required' => 0, 'enabled' => 1, 'options' => array('در حال استفاده است', 'تخلیه شده', 'بخشی فعال و بخشی خالی', 'در حال ساخت')),
+            array('key' => 'bedroom_count', 'label' => 'تعداد اتاق خواب', 'type' => 'select', 'section' => 'property', 'project_types' => array('residential_apartment'), 'required' => 0, 'enabled' => 1, 'options' => array('یک خواب', 'دو خواب', 'سه خواب', 'چهار خواب یا بیشتر', 'نامشخص')),
+            array('key' => 'unit_status', 'label' => 'وضعیت فعلی آپارتمان', 'type' => 'image_select', 'section' => 'property', 'project_types' => array('residential_apartment'), 'required' => 0, 'enabled' => 1, 'options' => array('در حال سکونت|occupied|' . $home_image, 'تخلیه و آماده بازسازی|vacant|' . $clean_image, 'واحد نوساز|new_unit|' . $meeting_image)),
+            array('key' => 'project_goal', 'label' => 'هدف اصلی از بازسازی', 'type' => 'textarea', 'section' => 'needs', 'project_types' => array('all'), 'required' => 1, 'enabled' => 1, 'options' => array()),
+            array('key' => 'office_areas', 'label' => 'کدام بخش‌های دفتر نیاز به نوسازی دارند؟', 'type' => 'image_select', 'section' => 'needs', 'project_types' => array('office'), 'required' => 0, 'enabled' => 1, 'options' => array('فضای کار کارکنان|work_area|' . $office_image, 'اتاق مدیریت|management|' . $meeting_image, 'اتاق جلسات|meeting|' . $clean_image, 'پذیرش و انتظار|reception|' . $building_image, 'همه بخش‌ها|all_areas|' . $warm_image)),
+            array('key' => 'building_areas', 'label' => 'کدام بخش‌های ساختمان باید بازسازی شوند؟', 'type' => 'image_select', 'section' => 'needs', 'project_types' => array('administrative_building'), 'required' => 0, 'enabled' => 1, 'options' => array('لابی و ورودی|lobby|' . $building_image, 'راهرو و مشاعات|corridors|' . $meeting_image, 'طبقات و واحدها|floors|' . $office_image, 'نما و محوطه|facade|' . $clean_image, 'بازسازی کل ساختمان|whole_building|' . $warm_image)),
+            array('key' => 'apartment_areas', 'label' => 'کدام بخش‌های آپارتمان نیاز به نوسازی دارند؟', 'type' => 'image_select', 'section' => 'needs', 'project_types' => array('residential_apartment'), 'required' => 0, 'enabled' => 1, 'options' => array('آشپزخانه|kitchen|' . $home_image, 'پذیرایی و نشیمن|living|' . $warm_image, 'اتاق خواب‌ها|bedrooms|' . $clean_image, 'سرویس و حمام|bathrooms|' . $meeting_image, 'کل واحد|whole_unit|' . $office_image)),
+            array('key' => 'current_condition', 'label' => 'وضعیت کلی فضا از نظر شما', 'type' => 'select', 'section' => 'needs', 'project_types' => array('all'), 'required' => 0, 'enabled' => 1, 'options' => array('نیاز به تغییرات جزئی دارد', 'فرسوده یا قدیمی است', 'چیدمان فعلی مناسب نیست', 'نیازمند بازسازی اساسی است', 'هنوز مطمئن نیستم')),
+            array('key' => 'budget_range', 'label' => 'بودجه تقریبی پروژه', 'type' => 'select', 'section' => 'preferences', 'project_types' => array('all'), 'required' => 0, 'enabled' => 1, 'options' => array('اقتصادی', 'متوسط', 'بالا', 'پروژه ویژه', 'هنوز مشخص نیست')),
+            array('key' => 'preferred_style', 'label' => 'سبک طراحی مورد علاقه', 'type' => 'image_select', 'section' => 'preferences', 'project_types' => array('all'), 'required' => 0, 'enabled' => 1, 'options' => array('مدرن و مینیمال|modern_minimal|' . $clean_image, 'گرم و طبیعی|warm_natural|' . $warm_image, 'صنعتی و معاصر|industrial|' . $building_image, 'کلاسیک و لوکس|classic|' . $meeting_image, 'ساده و کاربردی|functional|' . $office_image)),
+            array('key' => 'renovation_level', 'label' => 'مقیاس مورد انتظار پروژه', 'type' => 'select', 'section' => 'preferences', 'project_types' => array('all'), 'required' => 0, 'enabled' => 1, 'options' => array('بهسازی و نوسازی سبک', 'بازسازی بخشی', 'بازسازی کامل', 'نیاز به مشاوره دارم')),
+            array('key' => 'preferred_start', 'label' => 'زمان مطلوب شروع پروژه', 'type' => 'select', 'section' => 'preferences', 'project_types' => array('all'), 'required' => 0, 'enabled' => 1, 'options' => array('در اسرع وقت', 'تا سه ماه آینده', 'تا شش ماه آینده', 'بعداً / زمان نامشخص')),
+            array('key' => 'additional_notes', 'label' => 'توضیحات تکمیلی درباره پروژه', 'type' => 'textarea', 'section' => 'extra', 'project_types' => array('all'), 'required' => 0, 'enabled' => 1, 'options' => array()),
         );
     }
 
@@ -76,6 +103,7 @@ final class ORIA_Settings
             'sms_password' => 'ORIA_MELIPAYAMAK_PASSWORD',
             'ai_api_key' => 'ORIA_GROQ_API_KEY',
             'gemini_api_key' => 'ORIA_GEMINI_API_KEY',
+            'gapgpt_api_key' => 'ORIA_GAPGPT_API_KEY',
         );
 
         if (isset($constant_map[$key]) && defined($constant_map[$key])) {
@@ -94,17 +122,56 @@ final class ORIA_Settings
 
     public static function form_fields($include_disabled = true)
     {
-        $fields = get_option(self::FIELDS_KEY, self::default_fields());
-        if (!is_array($fields)) {
-            $fields = self::default_fields();
+        $defaults = self::default_fields();
+        $version = (int) get_option('oria_form_schema_version', 0);
+        $saved = get_option(self::FIELDS_KEY, null);
+
+        if ($version < 2) {
+            if (!is_array($saved)) {
+                $fields = $defaults;
+            } else {
+                $saved_by_key = array();
+                foreach ($saved as $field) {
+                    if (is_array($field) && !empty($field['key'])) {
+                        $saved_by_key[sanitize_key($field['key'])] = $field;
+                    }
+                }
+                $fields = array();
+                foreach ($defaults as $default) {
+                    $key = $default['key'];
+                    $fields[] = isset($saved_by_key[$key]) ? array_merge($default, $saved_by_key[$key]) : $default;
+                    unset($saved_by_key[$key]);
+                }
+                foreach ($saved_by_key as $field) {
+                    if (empty($field['section'])) {
+                        $field['section'] = isset($field['key']) && $field['key'] === 'project_goal' ? 'needs' : 'property';
+                    }
+                    if (empty($field['project_types']) || !is_array($field['project_types'])) { $field['project_types'] = array('all'); }
+                    $fields[] = $field;
+                }
+            }
+            update_option(self::FIELDS_KEY, $fields, false);
+            update_option('oria_form_schema_version', 2, false);
+        } else {
+            $fields = is_array($saved) ? $saved : $defaults;
         }
+
+        $fields = array_values(array_filter($fields, 'is_array'));
+        foreach ($fields as &$field) {
+            if (empty($field['section'])) {
+                $field['section'] = isset($field['key']) && $field['key'] === 'project_goal' ? 'needs' : 'property';
+            }
+            if (empty($field['project_types']) || !is_array($field['project_types'])) {
+                $field['project_types'] = array('all');
+            }
+        }
+        unset($field);
 
         if (!$include_disabled) {
             $fields = array_values(array_filter($fields, function ($field) {
                 return !empty($field['enabled']);
             }));
         }
-
         return $fields;
     }
 
@@ -135,7 +202,7 @@ final class ORIA_Settings
         $raw_fields = isset($_POST['fields']) ? wp_unslash($_POST['fields']) : array();
         $clean_fields = array();
         $used_keys = array();
-        $allowed_types = array('text', 'textarea', 'number', 'email', 'tel', 'select', 'checkbox');
+        $allowed_types = array('text', 'textarea', 'number', 'email', 'tel', 'select', 'image_select', 'checkbox');
 
         if (is_array($raw_fields)) {
             foreach ($raw_fields as $raw_field) {
@@ -155,10 +222,20 @@ final class ORIA_Settings
                 $raw_options = isset($raw_field['options']) ? sanitize_textarea_field($raw_field['options']) : '';
                 $options = array_values(array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', $raw_options))));
 
+                $section = isset($raw_field['section']) ? sanitize_key($raw_field['section']) : 'property';
+                $allowed_sections = array('contact', 'property', 'needs', 'preferences', 'extra');
+                if (!in_array($section, $allowed_sections, true)) { $section = 'property'; }
+                $raw_scope = isset($raw_field['project_types']) ? (array) $raw_field['project_types'] : array('all');
+                $allowed_scope = array('all', 'office', 'administrative_building', 'residential_apartment');
+                $scope = array_values(array_unique(array_intersect($allowed_scope, array_map('sanitize_key', $raw_scope))));
+                if (empty($scope)) { $scope = array('all'); }
+
                 $clean_fields[] = array(
                     'key' => $key,
                     'label' => $label,
                     'type' => $type,
+                    'section' => $section,
+                    'project_types' => $scope,
                     'required' => !empty($raw_field['required']) ? 1 : 0,
                     'enabled' => !empty($raw_field['enabled']) ? 1 : 0,
                     'options' => $options,
@@ -203,18 +280,21 @@ final class ORIA_Settings
             $settings['otp_resend_seconds'] = self::bounded_int('otp_resend_seconds', 60, 30, 600);
             $settings['otp_max_attempts'] = self::bounded_int('otp_max_attempts', 5, 3, 10);
         } elseif ($tab === 'ai') {
-            $provider = isset($_POST['ai_provider']) ? sanitize_key(wp_unslash($_POST['ai_provider'])) : 'groq';
-            $settings['ai_provider'] = in_array($provider, array('groq', 'gemini'), true) ? $provider : 'groq';
+            $provider = isset($_POST['ai_provider']) ? sanitize_key(wp_unslash($_POST['ai_provider'])) : 'gapgpt';
+            $settings['ai_provider'] = in_array($provider, array('gapgpt', 'groq', 'gemini'), true) ? $provider : 'gapgpt';
             $settings['ai_model'] = isset($_POST['ai_model']) ? sanitize_text_field(wp_unslash($_POST['ai_model'])) : $settings['ai_model'];
             $settings['gemini_model'] = isset($_POST['gemini_model']) ? sanitize_text_field(wp_unslash($_POST['gemini_model'])) : $settings['gemini_model'];
+            $settings['gapgpt_model'] = isset($_POST['gapgpt_model']) ? sanitize_text_field(wp_unslash($_POST['gapgpt_model'])) : $settings['gapgpt_model'];
             $settings['ai_auto_analyze'] = !empty($_POST['ai_auto_analyze']) ? 1 : 0;
             $settings['ai_retry_limit'] = self::bounded_int('ai_retry_limit', 1, 0, 2);
             $settings['ai_timeout_seconds'] = self::bounded_int('ai_timeout_seconds', 90, 30, 120);
 
             $groq_key = isset($_POST['ai_api_key']) ? trim((string) wp_unslash($_POST['ai_api_key'])) : '';
             $gemini_key = isset($_POST['gemini_api_key']) ? trim((string) wp_unslash($_POST['gemini_api_key'])) : '';
+            $gapgpt_key = isset($_POST['gapgpt_api_key']) ? trim((string) wp_unslash($_POST['gapgpt_api_key'])) : '';
             if ($groq_key !== '') { $settings['ai_api_key'] = $groq_key; }
             if ($gemini_key !== '') { $settings['gemini_api_key'] = $gemini_key; }
+            if ($gapgpt_key !== '') { $settings['gapgpt_api_key'] = $gapgpt_key; }
         } elseif ($tab === 'privacy') {
             $settings['image_retention_days'] = self::bounded_int('image_retention_days', 90, 1, 365);
             $settings['incomplete_retention_days'] = self::bounded_int('incomplete_retention_days', 30, 1, 180);
@@ -455,19 +535,19 @@ final class ORIA_Settings
     private static function render_fields_tab()
     {
         $fields = self::form_fields(true);
-        $types = array('text' => 'متن کوتاه', 'textarea' => 'متن بلند', 'number' => 'عدد', 'email' => 'ایمیل', 'tel' => 'تلفن', 'select' => 'فهرست انتخابی', 'checkbox' => 'چک‌باکس');
+        $types = array('text' => 'متن کوتاه', 'textarea' => 'متن بلند', 'number' => 'عدد', 'email' => 'ایمیل', 'tel' => 'تلفن', 'select' => 'فهرست انتخابی', 'image_select' => 'انتخاب تصویری', 'checkbox' => 'چک‌باکس');
 
         self::open_form('fields');
         echo '<h2>مدیریت فیلدهای فرم مشتری</h2>';
-        echo '<p class="description">نام و شماره موبایل و مرحله تأیید پیامکی، فیلدهای ثابت هستند. در این بخش مشخصات پروژه را اضافه، غیرفعال، حذف و مرتب کنید. گزینه‌های فیلد انتخابی را هر کدام در یک خط بنویسید.</p>';
-        echo '<table class="widefat striped oria-fields-table"><thead><tr><th>فعال</th><th>کلید فنی</th><th>عنوان نمایشی</th><th>نوع</th><th>اجباری</th><th>گزینه‌ها</th><th>حذف</th><th>ترتیب</th></tr></thead><tbody id="oria-fields-body">';
+        echo '<p class="description">نام، موبایل و OTP به‌عنوان فیلدهای امنیتی ثابت باقی می‌مانند. فیلدهای دیگر را در بخش‌های تماس، مشخصات ملک، نیازها، ترجیحات و توضیحات تکمیلی اضافه/حذف کنید و برای هر نوع ملک محدود کنید. برای «انتخاب تصویری» هر گزینه را به شکل عنوان|مقدار|URL تصویر در یک خط وارد کنید.</p>';
+        echo '<table class="widefat striped oria-fields-table"><thead><tr><th>فعال</th><th>کلید فنی</th><th>عنوان نمایشی</th><th>نوع</th><th>بخش فرم</th><th>مخصوص نوع ملک</th><th>اجباری</th><th>گزینه‌ها</th><th>حذف</th><th>ترتیب</th></tr></thead><tbody id="oria-fields-body">';
 
         foreach ($fields as $index => $field) {
             self::render_field_row($index, $field, $types);
         }
 
         echo '</tbody></table><p><button type="button" class="button" id="oria-add-field">افزودن فیلد جدید</button></p>';
-        echo '<p class="description">کلید فنی فقط شامل حروف لاتین کوچک، عدد و خط زیر باشد؛ مثل additional_notes.</p>';
+        echo '<p class="description">برای انتخاب چند نوع ملک، در فهرست محدوده با Ctrl یا Command چند مورد را انتخاب کنید. برای همه انواع گزینه «همه انواع» را انتخاب کنید. نام و موبایل به‌صورت ثابت و همراه OTP تأیید می‌شوند.</p>';
         submit_button('ذخیره فیلدها');
         echo '</form>';
 
@@ -488,6 +568,19 @@ final class ORIA_Settings
         echo '<td><select name="' . esc_attr($name) . '[type]">';
         foreach ($types as $type => $label) {
             echo '<option value="' . esc_attr($type) . '" ' . selected($type, $field['type'], false) . '>' . esc_html($label) . '</option>';
+        }
+        echo '</select></td>';
+        $sections = array('contact' => 'اطلاعات تماس', 'property' => 'مشخصات ملک', 'needs' => 'نیازها', 'preferences' => 'ترجیحات', 'extra' => 'توضیحات تکمیلی');
+        echo '<td><select name="' . esc_attr($name) . '[section]">';
+        foreach ($sections as $section_key => $section_label) {
+            echo '<option value="' . esc_attr($section_key) . '" ' . selected(isset($field['section']) ? $field['section'] : 'property', $section_key, false) . '>' . esc_html($section_label) . '</option>';
+        }
+        echo '</select></td>';
+        $scopes = array('all' => 'همه انواع', 'office' => 'دفتر کار', 'administrative_building' => 'ساختمان اداری', 'residential_apartment' => 'آپارتمان مسکونی');
+        $field_scopes = isset($field['project_types']) && is_array($field['project_types']) ? $field['project_types'] : array('all');
+        echo '<td><select name="' . esc_attr($name) . '[project_types][]" multiple size="2">';
+        foreach ($scopes as $scope_key => $scope_label) {
+            echo '<option value="' . esc_attr($scope_key) . '" ' . selected(in_array($scope_key, $field_scopes, true), true, false) . '>' . esc_html($scope_label) . '</option>';
         }
         echo '</select></td>';
         echo '<td><input type="checkbox" name="' . esc_attr($name) . '[required]" value="1" ' . checked(1, !empty($field['required']) ? 1 : 0, false) . '></td>';
