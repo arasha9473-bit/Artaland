@@ -117,19 +117,19 @@ final class ORIA_Frontend
                             <div class="oria-property-type-grid">
                                 <label class="oria-property-card">
                                     <input type="radio" name="project_type" value="office">
-                                    <span class="oria-property-image"><img src="' . esc_url(ORIA_URL . 'assets/images/project-office.svg') . '" alt="فضای داخلی دفتر کار"></span>
+                                    <span class="oria-property-image"><span class="oria-photo-tile" data-photo-slot="0" role="img" aria-label="فضای داخلی دفتر کار"></span></span>
                                     <span class="oria-property-card-copy"><strong>دفتر کار و فضای شرکتی</strong><small>اتاق کار، فضای تیمی، مدیریت، جلسه و پذیرش</small></span>
                                     <span class="oria-property-check">✓</span>
                                 </label>
                                 <label class="oria-property-card">
                                     <input type="radio" name="project_type" value="administrative_building">
-                                    <span class="oria-property-image"><img src="' . esc_url(ORIA_URL . 'assets/images/project-building.svg') . '" alt="ساختمان اداری"></span>
+                                    <span class="oria-property-image"><span class="oria-photo-tile" data-photo-slot="5" role="img" aria-label="ساختمان اداری"></span></span>
                                     <span class="oria-property-card-copy"><strong>ساختمان اداری</strong><small>لابی، مشاعات، طبقات، راهروها و نمای ساختمان</small></span>
                                     <span class="oria-property-check">✓</span>
                                 </label>
                                 <label class="oria-property-card">
                                     <input type="radio" name="project_type" value="residential_apartment">
-                                    <span class="oria-property-image"><img src="' . esc_url(ORIA_URL . 'assets/images/project-apartment.svg') . '" alt="فضای داخلی آپارتمان مسکونی"></span>
+                                    <span class="oria-property-image"><span class="oria-photo-tile" data-photo-slot="3" role="img" aria-label="فضای داخلی آپارتمان مسکونی"></span></span>
                                     <span class="oria-property-card-copy"><strong>آپارتمان مسکونی</strong><small>پذیرایی، آشپزخانه، اتاق‌ها، سرویس و بالکن</small></span>
                                     <span class="oria-property-check">✓</span>
                                 </label>
@@ -185,8 +185,7 @@ final class ORIA_Frontend
                             </div>
                             <div class="oria-image-preview" data-image-preview></div>
                             <div class="oria-consents oria-consents-v2">
-                                <label><input type="checkbox" name="privacy_consent" required><span>با ثبت درخواست و سیاست حفظ حریم خصوصی موافقم. <i>*</i></span></label>
-                                <label><input type="checkbox" name="ai_processing_consent"><span>موافقم تصاویر و اطلاعات پروژه برای تهیه ارزیابی اولیه به سرویس هوش مصنوعی GapGPT ارسال شوند. <small>این رضایت اختیاری و مستقل است. در صورت عدم انتخاب، درخواست ثبت می‌شود اما گزارش هوش مصنوعی ساخته نخواهد شد.</small></span></label>
+                                <label><input type="checkbox" name="privacy_consent" required><span>با قوانین و مقررات و سیاست حفظ حریم خصوصی آرتالند موافقم. <i>*</i></span></label>
                             </div>
                             <div class="oria-step-actions oria-step-actions-between">
                                 <button type="button" class="oria-button oria-button-ghost" data-prev-substep="preferences">بازگشت</button>
@@ -209,7 +208,13 @@ final class ORIA_Frontend
                             </div>
                             <small class="oria-tracking-feedback" data-tracking-feedback role="status" aria-live="polite"></small>
                         </section>
-                        <div class="oria-analysis-state" data-analysis-state role="status" aria-live="polite">در حال آماده‌سازی ارزیابی...</div>
+                        <div class="oria-analysis-state" data-analysis-state role="status" aria-live="polite">ارزیابی اختصاصی پروژه شما در حال آماده‌سازی است.</div>
+                        <div class="oria-analysis-progress" data-analysis-progress aria-label="مراحل ارزیابی">
+                            <div class="oria-analysis-step is-active" data-analysis-step="1"><span>۱</span><strong>بررسی درخواست</strong></div>
+                            <div class="oria-analysis-step" data-analysis-step="2"><span>۲</span><strong>تحلیل تصاویر و فضا</strong></div>
+                            <div class="oria-analysis-step" data-analysis-step="3"><span>۳</span><strong>تدوین پیشنهادها</strong></div>
+                        </div>
+                        <p class="oria-analysis-wait-note" data-analysis-wait-note>گزارش شما شامل بررسی شرایط فضا، اولویت‌های بهسازی و پیشنهادهای متناسب با نوع پروژه است. وضعیت ارزیابی به‌صورت خودکار به‌روزرسانی می‌شود.</p>
                         <section class="oria-customer-report" data-customer-report hidden>
                             <div class="oria-customer-report-head">
                                 <div><span class="oria-kicker">ARTALAND · MIXED ASSESSMENT</span><h4>ارزیابی اولیه پروژه شما</h4></div>
