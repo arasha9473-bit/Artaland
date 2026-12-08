@@ -100,9 +100,23 @@ PROMPT;
             if (in_array($type, array('email', 'tel'), true) || in_array($key, $sensitive_keys, true) || preg_match('/(?:name|phone|mobile|email|contact|address|national|identity|tel)/i', $key)) {
                 continue;
             }
-            if (!array_key_exists($key, $data) || !is_scalar($data[$key])) { continue; }
+            if (!array_key_exists($key, $data)) { continue; }
 
-            $value = trim(wp_strip_all_tags((string) $data[$key]));
+            if (is_array($data[$key])) {
+                $parts = array();
+                foreach ($data[$key] as $entry) {
+                    if (is_scalar($entry)) {
+                        $entry = trim(wp_strip_all_tags((string) $entry));
+                        if ($entry !== '') { $parts[] = $entry; }
+                    }
+                }
+                $value = implode('، ', $parts);
+            } elseif (is_scalar($data[$key])) {
+                $value = trim(wp_strip_all_tags((string) $data[$key]));
+            } else {
+                continue;
+            }
+
             if ($value !== '') {
                 $safe_fields[sanitize_text_field($field['label'])] = function_exists('mb_substr') ? mb_substr($value, 0, 1200) : substr($value, 0, 3600);
             }
