@@ -259,6 +259,24 @@ final class ORIA_Frontend
                                 <div class="oria-actions"><button type="button" class="oria-button oria-button-primary" data-followup-submit>ارسال برای تیم آرتالند</button></div>
                                 <small data-followup-feedback role="status" aria-live="polite"></small>
                             </section>
+
+                            <section class="oria-supplementary-upload" data-customer-image-section hidden>
+                                <h4>افزودن تصاویر تکمیلی</h4>
+                                <p>نقشه، جزئیات فضا یا عکس‌های بیشتر را برای تکمیل پرونده بفرستید. حداکثر سه تصویر اولیه و سه تصویر تکمیلی برای هر درخواست پذیرفته می‌شود؛ هر فایل حداکثر ۸ مگابایت.</p>
+                                <div class="oria-image-capacity" data-image-capacity role="status" aria-live="polite"></div>
+                                <label class="oria-dropzone">
+                                    <input type="file" accept="image/jpeg,image/png,image/webp" multiple data-supplementary-input>
+                                    <span class="oria-upload-icon">＋</span>
+                                    <strong>انتخاب تصاویر تکمیلی</strong>
+                                    <small>JPG، PNG یا WEBP · حداکثر سه تصویر در هر بار</small>
+                                </label>
+                                <small class="oria-selected-files" data-supplementary-files></small>
+                                <div class="oria-actions">
+                                    <button type="button" class="oria-button oria-button-primary" data-upload-supplementary disabled>ارسال تصاویر تکمیلی</button>
+                                </div>
+                                <small class="oria-supplementary-feedback" data-supplementary-feedback role="status" aria-live="polite"></small>
+                                <p class="oria-image-privacy-note">این تصاویر به‌صورت خصوصی ذخیره می‌شوند و فقط برای بررسی تیم آرتالند هستند؛ به سرویس هوش مصنوعی ارسال نمی‌شوند.</p>
+                            </section>
                         </div>
                         <section class="oria-customer-report" data-customer-report hidden>
                             <div class="oria-customer-report-head">
