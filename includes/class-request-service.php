@@ -26,7 +26,7 @@ final class ORIA_Request_Service
                 'id' => array('validate_callback' => 'is_numeric'),
             ),
         ));
-        register_rest_route('oria/v1', '/requests/(?P<id>\\d+)/followups', array(
+        register_rest_route('oria/v1', '/requests/(?P<id>\d+)/followups', array(
             'methods' => WP_REST_Server::CREATABLE,
             'permission_callback' => '__return_true',
             'callback' => array(__CLASS__, 'create_followup'),
