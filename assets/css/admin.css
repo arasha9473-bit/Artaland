@@ -108,3 +108,36 @@
 @media (max-width: 782px) {
     .oria-report-recommendations, .oria-report-observations { grid-template-columns: 1fr; }
 }
+
+
+/* Artaland admin visual refresh */
+.oria-admin-wrap { max-width:1500px; color:#1b2920; }
+.oria-admin-wrap h1 { font-size:25px;font-weight:800;letter-spacing:-.02em; }
+.oria-admin-hero,.oria-admin-detail-head,.oria-settings-heading { border-radius:18px;background:radial-gradient(circle at 90% 10%,rgba(201,166,70,.18),transparent 30%),linear-gradient(125deg,#101a14,#234432);box-shadow:0 12px 30px rgba(15,34,23,.09); }
+.oria-admin-hero { padding:32px 36px; }
+.oria-dashboard-cards { grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:16px;max-width:none; }
+.oria-dashboard-card { min-height:118px;padding:22px;border:1px solid #e6eae4;border-radius:16px;background:#fff;color:#65736a;box-shadow:0 5px 18px rgba(24,44,31,.04); }
+.oria-dashboard-card:hover { border-color:var(--oria-admin-gold);color:#24342a;box-shadow:0 10px 25px rgba(24,44,31,.08); }
+.oria-dashboard-card strong { color:var(--oria-admin-green);font-size:30px; }
+.oria-admin-panel { padding:24px;border:1px solid #e7ece6;border-radius:16px;box-shadow:0 5px 20px rgba(24,44,31,.035); }
+.oria-admin-detail-head { padding:25px 28px; }
+.oria-admin-wrap .widefat { overflow:hidden;border:1px solid #e5eae4;border-radius:12px;box-shadow:0 4px 16px rgba(24,44,31,.03); }
+.oria-admin-wrap .widefat thead th { padding:13px 12px;background:#f3f6f1; }
+.oria-admin-wrap .widefat td { padding:12px; }
+.oria-admin-wrap .widefat.striped>tbody>:nth-child(odd) { background:#fbfcfa; }
+.oria-admin-search input[type=search],.oria-admin-search select { min-height:40px;border:1px solid #dce5dc;border-radius:9px;padding:0 12px; }
+.oria-admin-wrap .button,.oria-admin-wrap .button-primary { min-height:37px;padding:4px 15px;border-radius:9px; }
+.oria-admin-wrap .nav-tab-wrapper { display:flex;flex-wrap:wrap;gap:6px;margin:20px 0;padding:8px;border:0;border-radius:14px;background:#edf2ec; }
+.oria-admin-wrap .nav-tab { margin:0;padding:10px 15px;border:0;border-radius:9px;background:transparent;color:#536258; }
+.oria-admin-wrap .nav-tab-active { background:#fff;color:#176343;box-shadow:0 2px 8px rgba(20,40,27,.07); }
+.oria-settings-heading { margin:18px 0 22px;padding:26px 30px;color:#fff; }
+.oria-settings-heading>span { color:#d8bd70;font-size:10px;font-weight:800;letter-spacing:.14em; }
+.oria-settings-heading h1 { margin:8px 0;color:#fff;font-size:26px; }
+.oria-settings-heading p { margin:0;color:rgba(255,255,255,.72); }
+.oria-settings-wrap .form-table { border-collapse:separate;border-spacing:0 8px; }
+.oria-settings-wrap .form-table th { width:240px;padding:17px 18px;border-radius:0 10px 10px 0;background:#f4f7f3; }
+.oria-settings-wrap .form-table td { padding:14px 18px;border-radius:10px 0 0 10px;background:#fafbf9; }
+.oria-settings-wrap input.regular-text,.oria-settings-wrap input.large-text,.oria-settings-wrap textarea,.oria-settings-wrap select { max-width:100%;min-height:39px;border:1px solid #dce5dc;border-radius:8px;padding:7px 10px; }
+.oria-provider-diagnostic { display:block;margin-top:7px;padding:8px 10px;border-radius:8px;background:#fff5e8;color:#87551c;font-size:11px;line-height:1.8;overflow-wrap:anywhere; }
+.oria-admin-info,.oria-report-summary { border-radius:12px; }
+@media(max-width:782px){.oria-settings-wrap .form-table th,.oria-settings-wrap .form-table td{display:block;width:auto;border-radius:9px}.oria-admin-hero{padding:22px}.oria-dashboard-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
