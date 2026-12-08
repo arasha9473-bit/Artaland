@@ -167,7 +167,7 @@ final class ORIA_Admin
                 LIMIT %d OFFSET %d";
         $rows = $wpdb->get_results($wpdb->prepare($sql, array_merge($params, array($per_page, $offset))));
 
-        echo '<div class="wrap oria-admin-wrap" dir="rtl"><h1>درخواست‌های بازسازی</h1><p>از این بخش می‌توانید اطلاعات اولیه هر پروژه، تصاویر، وضعیت فروش و مسئول پیگیری را مدیریت کنید.</p>';
+        echo '<div class="wrap oria-admin-wrap" dir="rtl"><h1>درخواست‌های بازسازی</h1><p>از این بخش می‌توانید اطلاعات اولیه هر پروژه، تصاویر، وضعیت درخواست و گزارش ارزیابی را مشاهده کنید.</p>';
         echo '<form method="get" class="oria-admin-search"><input type="hidden" name="page" value="oria-requests"><input type="search" name="s" value="' . esc_attr($search) . '" placeholder="جست‌وجو نام مشتری، موبایل یا شهر"><select name="status"><option value="">همه وضعیت‌ها</option>';
         foreach (self::status_labels() as $key => $label) {
             echo '<option value="' . esc_attr($key) . '" ' . selected($status, $key, false) . '>' . esc_html($label) . '</option>';
@@ -230,7 +230,7 @@ final class ORIA_Admin
             elseif ($analysis_notice === 'failed') { echo '<div class="notice notice-error"><p>امکان برنامه‌ریزی تحلیل نبود؛ رضایت مشتری و کلید API را بررسی کنید.</p></div>'; }
         }
         if (isset($_GET['oria_update']) && sanitize_key(wp_unslash($_GET['oria_update'])) === 'saved') {
-            echo '<div class="notice notice-success is-dismissible"><p>اطلاعات پیگیری فروش ذخیره شد.</p></div>';
+            echo '<div class="notice notice-success is-dismissible"><p>وضعیت درخواست ذخیره شد.</p></div>';
         } elseif (isset($_GET['oria_update']) && sanitize_key(wp_unslash($_GET['oria_update'])) === 'failed') {
             echo '<div class="notice notice-error is-dismissible"><p>ذخیره تغییرات انجام نشد.</p></div>';
         }
@@ -327,7 +327,7 @@ final class ORIA_Admin
         }
         echo '</div><p class="description">تصاویر در مسیر خصوصی نگهداری می‌شوند و فقط مدیران مجاز می‌توانند آن‌ها را مشاهده کنند.</p></section>';
 
-        echo '<section class="oria-admin-panel"><h2>پیگیری فروش و تخصیص کارشناس</h2>';
+        echo '<section class="oria-admin-panel"><h2>وضعیت درخواست</h2>';
         echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
         echo '<input type="hidden" name="action" value="oria_update_request"><input type="hidden" name="request_id" value="' . esc_attr($row->id) . '">';
         wp_nonce_field('oria_update_request_' . (int) $row->id);
@@ -335,16 +335,7 @@ final class ORIA_Admin
         foreach (self::status_labels() as $key => $label) {
             echo '<option value="' . esc_attr($key) . '" ' . selected($row->status, $key, false) . '>' . esc_html($label) . '</option>';
         }
-        echo '</select></label><label>کارشناس مسئول';
-        wp_dropdown_users(array(
-            'name' => 'assigned_user_id',
-            'selected' => (int) $row->assigned_user_id,
-            'show_option_none' => 'بدون مسئول',
-            'option_none_value' => 0,
-            'class' => 'regular-text',
-        ));
-        echo '</label></div>';
-        echo '<label class="oria-admin-notes">یادداشت داخلی فروش<textarea name="sales_notes" rows="5" placeholder="نتیجه تماس، نیاز مشتری، زمان بازدید یا نکات پیشنهاد قیمت">' . esc_textarea((string) $row->sales_notes) . '</textarea></label>';
+        echo '</select></label></div>';
         submit_button('ذخیره پیگیری');
         echo '</form></section>';
 
@@ -463,19 +454,14 @@ final class ORIA_Admin
         $status = isset($_POST['status']) ? sanitize_key(wp_unslash($_POST['status'])) : 'submitted';
         if (!in_array($status, $allowed, true)) { $status = 'submitted'; }
 
-        $assigned = isset($_POST['assigned_user_id']) ? absint(wp_unslash($_POST['assigned_user_id'])) : 0;
-        if ($assigned && !get_user_by('id', $assigned)) { $assigned = 0; }
-        $notes = isset($_POST['sales_notes']) ? sanitize_textarea_field(wp_unslash($_POST['sales_notes'])) : '';
 
         global $wpdb;
         $table = ORIA_Database::table('requests');
-        $old = $wpdb->get_row($wpdb->prepare("SELECT status, assigned_user_id FROM {$table} WHERE id = %d", $request_id));
+        $old = $wpdb->get_row($wpdb->prepare("SELECT status FROM {$table} WHERE id = %d", $request_id));
         if (!$old) { wp_die('درخواست پیدا نشد.', 404); }
 
         $updated = $wpdb->update($table, array(
             'status' => $status,
-            'assigned_user_id' => $assigned ?: null,
-            'sales_notes' => $notes,
             'updated_at' => ORIA_Database::now(),
         ), array('id' => $request_id));
 
@@ -492,7 +478,6 @@ final class ORIA_Admin
             'event_type' => 'sales_updated',
             'event_data' => wp_json_encode(array(
                 'status' => $status,
-                'assigned_user_id' => $assigned,
                 'status_changed' => ($old->status !== $status),
             )),
             'created_at' => ORIA_Database::now(),
