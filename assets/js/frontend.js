@@ -86,8 +86,10 @@
 
     function renderField(field) {
         var type = field.type || 'text';
-        if (type === 'image_select') {
+        if (type === 'image_select' || type === 'image_multi_select') {
             var visual = el('div', 'oria-visual-field');
+            visual.dataset.required = field.required ? '1' : '0';
+            var multiVisual = type === 'image_multi_select';
             var visualTitle = el('span', 'oria-visual-field-title');
             visualTitle.textContent = field.label || field.key;
             if (field.required) { visualTitle.appendChild(el('i', '', '*')); }
@@ -98,10 +100,11 @@
                 if (!option.value) { return; }
                 var label = el('label', 'oria-visual-option');
                 var radio = document.createElement('input');
-                radio.type = 'radio';
+                radio.type = multiVisual ? 'checkbox' : 'radio';
+                radio.className = multiVisual ? 'oria-image-choice-check' : '';
                 radio.name = field.key;
                 radio.value = option.value;
-                radio.required = !!field.required;
+                radio.required = !multiVisual && !!field.required;
                 radio.setAttribute('aria-label', option.label);
                 label.appendChild(radio);
                 if (option.image) {
@@ -220,6 +223,9 @@
                 container.querySelectorAll('[name]').forEach(function (control) {
                     if (control.type === 'radio') {
                         if (control.checked) { values[control.name] = control.value; }
+                    } else if (control.type === 'checkbox' && control.classList.contains('oria-image-choice-check')) {
+                        if (!Array.isArray(values[control.name])) { values[control.name] = []; }
+                        if (control.checked) { values[control.name].push(control.value); }
                     } else if (control.type === 'checkbox') {
                         values[control.name] = control.checked ? 1 : 0;
                     } else {
@@ -325,6 +331,15 @@
             });
             if (invalid) {
                 invalid.reportValidity();
+                return false;
+            }
+            var requiredImages = Array.prototype.find.call(container.querySelectorAll('.oria-visual-field[data-required="1"]'), function (field) {
+                var checks = field.querySelectorAll('.oria-image-choice-check');
+                return checks.length && !Array.prototype.some.call(checks, function (check) { return check.checked; });
+            });
+            if (requiredImages) {
+                showAlert(root, 'برای «' + requiredImages.querySelector('.oria-visual-field-title').textContent + '» حداقل یک گزینه انتخاب کنید.', 'is-error');
+                requiredImages.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 return false;
             }
             return true;
