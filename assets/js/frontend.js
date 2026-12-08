@@ -111,22 +111,19 @@
                 radio.setAttribute('aria-label', option.label);
                 label.appendChild(radio);
                 if (option.image) {
-                    var atlasMatch = option.image.match(/^(.*artaland-interior-atlas\.svg)#slot-([0-5])$/i);
-                    if (atlasMatch) {
-                        var photo = el('span', 'oria-photo-tile');
-                        photo.dataset.photoSlot = atlasMatch[2];
-                        photo.setAttribute('role', 'img');
-                        photo.setAttribute('aria-label', option.label);
-                        label.appendChild(photo);
-                    } else {
-                        var image = el('img');
-                        image.src = option.image;
-                        image.alt = option.label;
-                        image.loading = 'lazy';
-                        label.appendChild(image);
-                    }
+                    var image = el('img');
+                    image.src = option.image;
+                    image.alt = option.label;
+                    image.loading = 'lazy';
+                    image.decoding = 'async';
+                    image.addEventListener('error', function () {
+                        image.hidden = true;
+                        var fallback = el('span', 'oria-visual-option-placeholder', 'تصویر در دسترس نیست');
+                        label.insertBefore(fallback, title);
+                    }, { once: true });
+                    label.appendChild(image);
                 } else {
-                    label.appendChild(el('span', 'oria-visual-option-placeholder', 'A'));
+                    label.appendChild(el('span', 'oria-visual-option-placeholder', 'تصویر موجود نیست'));
                 }
                 var title = el('strong', '', option.label);
                 label.appendChild(title);
