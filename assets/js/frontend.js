@@ -522,7 +522,7 @@
         }
 
         function restoreSavedRequest() {
-            var match = window.location.hash.match(/^#oria-request=(\\d+)\\.([a-f0-9]{64})$/i);
+            var match = window.location.hash.match(/^#oria-request=(\d+)\.([a-f0-9]{64})$/i);
             if (!match) { return; }
             currentRequestId = Number(match[1]);
             currentRequestToken = match[2].toLowerCase();
