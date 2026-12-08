@@ -4,14 +4,14 @@ Standalone WordPress plugin for office renovation lead capture, customer managem
 
 ## Current release
 
-**0.9.1 — Customer report tracking links, bundled local illustrations, report delivery fix, and GapGPT Vision integration**
+**0.9.2 — Visible customer tracking links, local-only bundled illustrations, resilient report delivery, and admin label improvements**
 
 ### Included
 - Standalone WordPress plugin bootstrap and versioned custom tables.
 - Admin dashboard with separate Customers, Requests, and SMS Logs pages.
 - Configurable form fields by section (contact, property, needs, preferences, extra notes) and property scope (office, administrative building, residential apartment): add, edit, enable/disable, delete, and reorder.
 - Visual choice fields with local image cards; all built-in property/space/style illustrations are bundled under assets/images and do not rely on external image hosts. Option rows support label|value|image_url, and custom visual options accept only files packaged within assets/images; external image URLs are discarded.
-- Existing default Unsplash option URLs are migrated to bundled local illustrations when form schema version 3/4 is applied.
+- Existing default Unsplash option URLs are migrated to bundled local illustrations when form schema version 3/4 is applied. Form administrators can only reference existing local files inside assets/images; remote image URLs are removed.
 - A five-step customer wizard for office/workplace, administrative buildings, and residential apartments, with property-specific architecture questions and inline supplementary notes.
 - Settings for general behavior, MelliPayamak, AI providers, and privacy.
 - MelliPayamak REST adapter for approved pattern messages only.
@@ -21,7 +21,7 @@ Standalone WordPress plugin for office renovation lead capture, customer managem
 - Request creation requires a verified mobile token, privacy consent, and 1–3 valid initial project images.
 - Customers attach up to three initial project images inside the final wizard step; the current customer-facing flow does not show a separate supplemental-upload panel after submission.
 - Private image storage with admin-only viewing and EXIF stripping when GD is available.
-- Request detail screen with private image previews, request status, analysis report, and activity history.
+- Request detail screen with private image previews, human-readable project option labels, request status, analysis report, and activity history.
 - Search and pagination for customer and request admin tables.
 - Consent-gated vision analysis through GapGPT's OpenAI-compatible Chat Completions API (default model gpt-4o-mini), with optional legacy Groq/Gemini providers.
 - Background analysis queue, bounded retry for temporary provider/network errors, run history, and manual rerun from the request detail page.
