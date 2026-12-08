@@ -18,6 +18,14 @@ final class ORIA_Activator
         }
     }
 
+    public static function maybe_upgrade()
+    {
+        if (get_option('oria_db_version') !== ORIA_DB_VERSION) {
+            self::create_tables();
+            update_option('oria_db_version', ORIA_DB_VERSION, false);
+        }
+    }
+
     public static function deactivate()
     {
         wp_clear_scheduled_hook('oria_daily_cleanup');
@@ -36,6 +44,7 @@ final class ORIA_Activator
         $media = ORIA_Database::table('media');
         $analyses = ORIA_Database::table('analyses');
         $events = ORIA_Database::table('events');
+        $sms_logs = ORIA_Database::table('sms_logs');
 
         $sql = array();
 
@@ -83,6 +92,8 @@ final class ORIA_Activator
             id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
             phone VARCHAR(30) NOT NULL,
             code_hash CHAR(64) NOT NULL,
+            challenge_hash CHAR(64) NOT NULL DEFAULT '',
+            verification_hash CHAR(64) DEFAULT NULL,
             purpose VARCHAR(30) NOT NULL DEFAULT 'request_verification',
             attempts SMALLINT UNSIGNED NOT NULL DEFAULT 0,
             status VARCHAR(20) NOT NULL DEFAULT 'pending',
@@ -143,6 +154,25 @@ final class ORIA_Activator
             KEY request_id (request_id),
             KEY customer_id (customer_id),
             KEY event_type (event_type),
+            KEY created_at (created_at)
+        ) {$charset_collate};";
+
+        $sql[] = "CREATE TABLE {$sms_logs} (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+            request_id BIGINT UNSIGNED DEFAULT NULL,
+            recipient_masked VARCHAR(30) NOT NULL,
+            purpose VARCHAR(50) NOT NULL,
+            provider VARCHAR(40) NOT NULL DEFAULT 'melipayamak',
+            body_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+            provider_message_id VARCHAR(120) DEFAULT NULL,
+            status VARCHAR(20) NOT NULL,
+            error_code VARCHAR(80) DEFAULT NULL,
+            response_meta LONGTEXT DEFAULT NULL,
+            created_at DATETIME NOT NULL,
+            PRIMARY KEY  (id),
+            KEY request_id (request_id),
+            KEY purpose (purpose),
+            KEY status (status),
             KEY created_at (created_at)
         ) {$charset_collate};";
 

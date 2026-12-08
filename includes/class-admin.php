@@ -17,6 +17,7 @@ final class ORIA_Admin
         add_submenu_page('oria-dashboard', 'داشبورد', 'داشبورد', 'manage_options', 'oria-dashboard', array(__CLASS__, 'render_dashboard'));
         add_submenu_page('oria-dashboard', 'مشتریان', 'مشتریان', 'manage_options', 'oria-customers', array(__CLASS__, 'render_customers'));
         add_submenu_page('oria-dashboard', 'درخواست‌ها', 'درخواست‌ها', 'manage_options', 'oria-requests', array(__CLASS__, 'render_requests'));
+        add_submenu_page('oria-dashboard', 'گزارش پیامک‌ها', 'گزارش پیامک‌ها', 'manage_options', 'oria-sms-logs', array(__CLASS__, 'render_sms_logs'));
         add_submenu_page('oria-dashboard', 'تنظیمات', 'تنظیمات', 'manage_options', 'oria-settings', array('ORIA_Settings', 'render_page'));
     }
 
@@ -44,7 +45,7 @@ final class ORIA_Admin
         self::dashboard_card('کل مشتریان', $customers, 'oria-customers');
         self::dashboard_card('کل درخواست‌ها', $requests, 'oria-requests');
         self::dashboard_card('موبایل تأییدشده', $verified, 'oria-customers');
-        echo '</div><p class="description">این نسخه، زیرساخت مدیریت و تنظیمات را فراهم می‌کند. دریافت درخواست از فرم سایت و ارسال واقعی OTP در مراحل بعدی اضافه می‌شود.</p></div>';
+        echo '</div><p class="description">در این نسخه زیرساخت تنظیمات، کد تأیید پیامکی و گزارش ارسال پترن آماده شده است. فرم ثبت درخواست و اتصال کامل چرخه فروش در مراحل بعدی تکمیل می‌شود.</p></div>';
     }
 
     private static function dashboard_card($label, $value, $page)
@@ -113,4 +114,41 @@ final class ORIA_Admin
 
         echo '</tbody></table></div>';
     }
+
+    public static function render_sms_logs()
+    {
+        if (!current_user_can('manage_options')) {
+            return;
+        }
+
+        global $wpdb;
+        $table = ORIA_Database::table('sms_logs');
+        $rows = $wpdb->get_results("SELECT id, request_id, recipient_masked, purpose, body_id, provider_message_id, status, error_code, created_at FROM {$table} ORDER BY id DESC LIMIT 100");
+
+        echo '<div class="wrap" dir="rtl"><h1>گزارش پیامک‌های پترنی</h1>';
+        echo '<p>برای حفظ حریم خصوصی، متن پیام و کد تأیید ذخیره نمی‌شوند و شماره مقصد به‌صورت ماسک‌شده نمایش داده می‌شود.</p>';
+        echo '<table class="widefat striped"><thead><tr><th>شناسه</th><th>درخواست</th><th>گیرنده</th><th>کاربرد</th><th>شناسه پترن</th><th>شناسه ارسال</th><th>وضعیت</th><th>کد خطا</th><th>تاریخ</th></tr></thead><tbody>';
+
+        if (empty($rows)) {
+            echo '<tr><td colspan="9">هنوز گزارشی از ارسال پیامک ثبت نشده است.</td></tr>';
+        } else {
+            foreach ($rows as $row) {
+                $status_label = ($row->status === 'sent') ? 'پذیرفته‌شده توسط سرویس' : 'ناموفق';
+                echo '<tr>';
+                echo '<td>' . esc_html($row->id) . '</td>';
+                echo '<td>' . esc_html($row->request_id ? $row->request_id : '—') . '</td>';
+                echo '<td dir="ltr">' . esc_html($row->recipient_masked) . '</td>';
+                echo '<td>' . esc_html($row->purpose) . '</td>';
+                echo '<td>' . esc_html($row->body_id) . '</td>';
+                echo '<td>' . esc_html($row->provider_message_id ? $row->provider_message_id : '—') . '</td>';
+                echo '<td>' . esc_html($status_label) . '</td>';
+                echo '<td>' . esc_html($row->error_code ? $row->error_code : '—') . '</td>';
+                echo '<td>' . esc_html($row->created_at) . '</td>';
+                echo '</tr>';
+            }
+        }
+
+        echo '</tbody></table></div>';
+    }
+
 }

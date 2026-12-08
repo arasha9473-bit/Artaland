@@ -9,7 +9,7 @@ final class ORIA_Database
     {
         global $wpdb;
 
-        $allowed = array('customers', 'requests', 'otp', 'media', 'analyses', 'events');
+        $allowed = array('customers', 'requests', 'otp', 'media', 'analyses', 'events', 'sms_logs');
         if (!in_array($name, $allowed, true)) {
             return '';
         }

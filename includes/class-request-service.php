@@ -1,0 +1,289 @@
+<?php
+if (!defined('ABSPATH')) { exit; }
+
+final class ORIA_Request_Service
+{
+    public static function register_routes()
+    {
+        register_rest_route('oria/v1', '/requests', array(
+            'methods' => WP_REST_Server::CREATABLE,
+            'permission_callback' => '__return_true',
+            'callback' => array(__CLASS__, 'create_request'),
+        ));
+
+        register_rest_route('oria/v1', '/requests/(?P<id>\d+)/status', array(
+            'methods' => WP_REST_Server::READABLE,
+            'permission_callback' => '__return_true',
+            'callback' => array(__CLASS__, 'request_status'),
+            'args' => array(
+                'id' => array('validate_callback' => 'is_numeric'),
+            ),
+        ));
+    }
+
+    public static function create_request(WP_REST_Request $request)
+    {
+        global $wpdb;
+
+        if (!ORIA_Settings::get('form_enabled', 1)) {
+            return new WP_Error('oria_form_disabled', 'ثبت درخواست در حال حاضر غیرفعال است.', array('status' => 403));
+        }
+
+        $full_name = isset($request['full_name']) ? sanitize_text_field($request['full_name']) : '';
+        $phone = ORIA_OTP_Service::normalize_phone($request['phone']);
+        $verification_token = isset($request['verification_token']) ? sanitize_text_field($request['verification_token']) : '';
+        $company = isset($request['company_name']) ? sanitize_text_field($request['company_name']) : '';
+        $job_title = isset($request['job_title']) ? sanitize_text_field($request['job_title']) : '';
+        $form_data = $request->get_param('form_data');
+
+        if ($full_name === '' || !$phone || !is_array($form_data)) {
+            return new WP_Error('oria_invalid_request', 'نام، شماره موبایل و اطلاعات پروژه را کامل وارد کنید.', array('status' => 400));
+        }
+
+        if (empty($request['privacy_consent'])) {
+            return new WP_Error('oria_privacy_consent_required', 'برای ثبت درخواست باید با سیاست حریم خصوصی موافقت کنید.', array('status' => 400));
+        }
+
+        $validated_fields = self::validate_form_data($form_data);
+        if (is_wp_error($validated_fields)) { return $validated_fields; }
+
+        $preferences = $request->get_param('preferences');
+        if (!is_array($preferences)) { $preferences = array(); }
+        $preferences = self::sanitize_preferences($preferences);
+
+        try {
+            $public_token = bin2hex(random_bytes(32));
+        } catch (Exception $e) {
+            return new WP_Error('oria_random_failed', 'ساخت شناسه امن درخواست ممکن نشد.', array('status' => 500));
+        }
+
+        $customers_table = ORIA_Database::table('customers');
+        $requests_table = ORIA_Database::table('requests');
+        $events_table = ORIA_Database::table('events');
+
+        $wpdb->query('START TRANSACTION');
+
+        if (!ORIA_OTP_Service::consume_verification($phone, $verification_token)) {
+            $wpdb->query('ROLLBACK');
+            return new WP_Error('oria_phone_not_verified', 'ابتدا شماره موبایل را با کد پیامکی تأیید کنید.', array('status' => 403));
+        }
+
+        $customer = $wpdb->get_row($wpdb->prepare(
+            "SELECT * FROM {$customers_table} WHERE phone = %s LIMIT 1",
+            $phone
+        ));
+
+        $now = ORIA_Database::now();
+        if ($customer) {
+            $updated = $wpdb->update($customers_table, array(
+                'full_name' => $full_name,
+                'phone_verified' => 1,
+                'company_name' => $company,
+                'job_title' => $job_title,
+                'updated_at' => $now,
+            ), array('id' => (int) $customer->id));
+
+            if ($updated === false) {
+                $wpdb->query('ROLLBACK');
+                return new WP_Error('oria_customer_save_failed', 'ذخیره اطلاعات مشتری انجام نشد.', array('status' => 500));
+            }
+            $customer_id = (int) $customer->id;
+        } else {
+            $inserted = $wpdb->insert($customers_table, array(
+                'full_name' => $full_name,
+                'phone' => $phone,
+                'phone_verified' => 1,
+                'company_name' => $company,
+                'job_title' => $job_title,
+                'source' => 'website',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ));
+
+            if (!$inserted) {
+                $wpdb->query('ROLLBACK');
+                return new WP_Error('oria_customer_create_failed', 'ثبت مشتری انجام نشد.', array('status' => 500));
+            }
+            $customer_id = (int) $wpdb->insert_id;
+        }
+
+        $city = isset($validated_fields['city']) ? sanitize_text_field((string) $validated_fields['city']) : '';
+        $area_sqm = isset($validated_fields['area_sqm']) && is_numeric($validated_fields['area_sqm']) ? (float) $validated_fields['area_sqm'] : null;
+
+        $inserted = $wpdb->insert($requests_table, array(
+            'public_token' => hash_hmac('sha256', $public_token, wp_salt('auth')),
+            'customer_id' => $customer_id,
+            'status' => 'submitted',
+            'project_type' => 'office',
+            'city' => $city,
+            'area_sqm' => $area_sqm,
+            'form_data' => wp_json_encode($validated_fields),
+            'preferences' => wp_json_encode($preferences),
+            'privacy_consent' => 1,
+            'ai_processing_consent' => !empty($request['ai_processing_consent']) ? 1 : 0,
+            'analysis_status' => 'not_started',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ));
+
+        if (!$inserted) {
+            $wpdb->query('ROLLBACK');
+            return new WP_Error('oria_request_create_failed', 'ثبت درخواست پروژه انجام نشد.', array('status' => 500));
+        }
+
+        $request_id = (int) $wpdb->insert_id;
+
+        $wpdb->insert($events_table, array(
+            'request_id' => $request_id,
+            'customer_id' => $customer_id,
+            'actor_user_id' => null,
+            'event_type' => 'request_created',
+            'event_data' => wp_json_encode(array('source' => 'website')),
+            'created_at' => $now,
+        ));
+
+        $wpdb->query('COMMIT');
+
+        $customer_data = array(
+            'id' => $customer_id,
+            'full_name' => $full_name,
+            'phone' => $phone,
+            'company_name' => $company,
+            'job_title' => $job_title,
+        );
+        $request_data = array(
+            'id' => $request_id,
+            'status' => 'submitted',
+            'city' => $city,
+            'area_sqm' => $area_sqm,
+            'form_data' => $validated_fields,
+        );
+
+        // Notifications are post-commit side effects; an SMS failure must not
+        // roll back an otherwise successfully recorded project request.
+        ORIA_Notifications::customer_request_received($customer_data, $request_data);
+        ORIA_Notifications::admin_new_request($customer_data, $request_data);
+
+        return new WP_REST_Response(array(
+            'success' => true,
+            'request_id' => $request_id,
+            'request_token' => $public_token,
+            'status' => 'submitted',
+            'message' => 'درخواست شما با موفقیت ثبت شد.',
+        ), 201);
+    }
+
+    public static function request_status(WP_REST_Request $request)
+    {
+        global $wpdb;
+
+        $id = absint($request['id']);
+        $token = sanitize_text_field((string) $request->get_param('request_token'));
+        if (!$id || !preg_match('/^[a-f0-9]{64}$/', $token)) {
+            return new WP_Error('oria_invalid_request_token', 'شناسه درخواست یا توکن معتبر نیست.', array('status' => 400));
+        }
+
+        $table = ORIA_Database::table('requests');
+        $stored = hash_hmac('sha256', $token, wp_salt('auth'));
+        $row = $wpdb->get_row($wpdb->prepare(
+            "SELECT id, status, analysis_status, created_at, updated_at FROM {$table} WHERE id = %d AND public_token = %s LIMIT 1",
+            $id,
+            $stored
+        ));
+
+        if (!$row) {
+            return new WP_Error('oria_request_not_found', 'درخواستی با این مشخصات پیدا نشد.', array('status' => 404));
+        }
+
+        return rest_ensure_response(array(
+            'request_id' => (int) $row->id,
+            'status' => $row->status,
+            'analysis_status' => $row->analysis_status,
+            'created_at' => $row->created_at,
+            'updated_at' => $row->updated_at,
+        ));
+    }
+
+    private static function validate_form_data(array $form_data)
+    {
+        $fields = ORIA_Settings::form_fields(false);
+        $validated = array();
+
+        foreach ($fields as $field) {
+            $key = isset($field['key']) ? sanitize_key($field['key']) : '';
+            if ($key === '') { continue; }
+
+            $has_value = array_key_exists($key, $form_data);
+            $raw = $has_value ? $form_data[$key] : null;
+
+            if (!empty($field['required']) && (!$has_value || $raw === '' || $raw === null)) {
+                return new WP_Error('oria_required_field', 'تکمیل فیلد «' . sanitize_text_field($field['label']) . '» الزامی است.', array('status' => 400));
+            }
+
+            if (!$has_value || $raw === null || $raw === '') { continue; }
+            if (!is_scalar($raw)) {
+                return new WP_Error('oria_invalid_field_value', 'مقدار یکی از فیلدهای فرم معتبر نیست.', array('status' => 400));
+            }
+
+            $type = isset($field['type']) ? $field['type'] : 'text';
+            $value = '';
+
+            switch ($type) {
+                case 'textarea':
+                    $value = sanitize_textarea_field((string) $raw);
+                    break;
+                case 'number':
+                    if (!is_numeric($raw) || (float) $raw < 0 || (float) $raw > 1000000) {
+                        return new WP_Error('oria_invalid_number', 'یکی از مقادیر عددی فرم معتبر نیست.', array('status' => 400));
+                    }
+                    $value = (string) (0 + $raw);
+                    break;
+                case 'email':
+                    $value = sanitize_email((string) $raw);
+                    if (!is_email($value)) {
+                        return new WP_Error('oria_invalid_email', 'یکی از نشانی‌های ایمیل معتبر نیست.', array('status' => 400));
+                    }
+                    break;
+                case 'tel':
+                    $value = ORIA_OTP_Service::normalize_phone((string) $raw);
+                    if (!$value) {
+                        return new WP_Error('oria_invalid_field_phone', 'یکی از شماره‌های تلفن معتبر نیست.', array('status' => 400));
+                    }
+                    break;
+                case 'select':
+                    $value = sanitize_text_field((string) $raw);
+                    $options = isset($field['options']) && is_array($field['options']) ? $field['options'] : array();
+                    if (!in_array($value, $options, true)) {
+                        return new WP_Error('oria_invalid_select', 'یکی از گزینه‌های انتخاب‌شده معتبر نیست.', array('status' => 400));
+                    }
+                    break;
+                case 'checkbox':
+                    $value = !empty($raw) ? 1 : 0;
+                    break;
+                default:
+                    $value = sanitize_text_field((string) $raw);
+                    break;
+            }
+
+            if (!empty($field['required']) && $value === '') {
+                return new WP_Error('oria_required_field', 'تکمیل فیلد «' . sanitize_text_field($field['label']) . '» الزامی است.', array('status' => 400));
+            }
+
+            $validated[$key] = $value;
+        }
+
+        return $validated;
+    }
+
+    private static function sanitize_preferences(array $preferences)
+    {
+        $allowed = array('budget_range', 'preferred_style', 'renovation_level', 'preferred_start', 'project_goal');
+        $clean = array();
+        foreach ($allowed as $key) {
+            if (isset($preferences[$key]) && is_scalar($preferences[$key])) {
+                $clean[$key] = sanitize_text_field((string) $preferences[$key]);
+            }
+        }
+        return $clean;
+    }
+}

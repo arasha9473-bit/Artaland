@@ -23,6 +23,15 @@ final class ORIA_Settings
             'sms_password' => '',
             'sms_pattern_code' => '',
             'sms_sender_number' => '',
+            'sms_pattern_separator' => '|',
+            'sms_otp_body_id' => '',
+            'sms_customer_request_enabled' => 0,
+            'sms_customer_request_body_id' => '',
+            'sms_customer_request_values' => '{{name}}|{{request_id}}',
+            'sms_admin_new_request_enabled' => 0,
+            'sms_admin_new_request_body_id' => '',
+            'sms_admin_phones' => '',
+            'sms_admin_new_request_values' => '{{name}}|{{phone}}|{{request_id}}',
             'otp_length' => 6,
             'otp_ttl_minutes' => 5,
             'otp_resend_seconds' => 60,
@@ -51,6 +60,27 @@ final class ORIA_Settings
     {
         $saved = get_option(self::OPTION_KEY, array());
         return wp_parse_args(is_array($saved) ? $saved : array(), self::default_settings());
+    }
+
+    public static function secret($key)
+    {
+        $constant_map = array(
+            'sms_username' => 'ORIA_MELIPAYAMAK_USERNAME',
+            'sms_password' => 'ORIA_MELIPAYAMAK_PASSWORD',
+        );
+
+        if (isset($constant_map[$key]) && defined($constant_map[$key])) {
+            return trim((string) constant($constant_map[$key]));
+        }
+
+        $settings = self::all();
+        return isset($settings[$key]) ? trim((string) $settings[$key]) : '';
+    }
+
+    public static function get($key, $default = null)
+    {
+        $settings = self::all();
+        return array_key_exists($key, $settings) ? $settings[$key] : $default;
     }
 
     public static function form_fields($include_disabled = true)
@@ -140,12 +170,21 @@ final class ORIA_Settings
         } elseif ($tab === 'sms') {
             $settings['sms_enabled'] = !empty($_POST['sms_enabled']) ? 1 : 0;
             $settings['sms_username'] = isset($_POST['sms_username']) ? sanitize_text_field(wp_unslash($_POST['sms_username'])) : '';
-            $settings['sms_pattern_code'] = isset($_POST['sms_pattern_code']) ? sanitize_text_field(wp_unslash($_POST['sms_pattern_code'])) : '';
             $settings['sms_sender_number'] = isset($_POST['sms_sender_number']) ? sanitize_text_field(wp_unslash($_POST['sms_sender_number'])) : '';
             $password = isset($_POST['sms_password']) ? trim((string) wp_unslash($_POST['sms_password'])) : '';
             if ($password !== '') {
                 $settings['sms_password'] = $password;
             }
+            $separator = isset($_POST['sms_pattern_separator']) ? sanitize_text_field(wp_unslash($_POST['sms_pattern_separator'])) : '|';
+            $settings['sms_pattern_separator'] = in_array($separator, array('|', ';', ',', '،'), true) ? $separator : '|';
+            $settings['sms_otp_body_id'] = isset($_POST['sms_otp_body_id']) ? absint(wp_unslash($_POST['sms_otp_body_id'])) : '';
+            $settings['sms_customer_request_enabled'] = !empty($_POST['sms_customer_request_enabled']) ? 1 : 0;
+            $settings['sms_customer_request_body_id'] = isset($_POST['sms_customer_request_body_id']) ? absint(wp_unslash($_POST['sms_customer_request_body_id'])) : '';
+            $settings['sms_customer_request_values'] = isset($_POST['sms_customer_request_values']) ? sanitize_text_field(wp_unslash($_POST['sms_customer_request_values'])) : '{{name}}|{{request_id}}';
+            $settings['sms_admin_new_request_enabled'] = !empty($_POST['sms_admin_new_request_enabled']) ? 1 : 0;
+            $settings['sms_admin_new_request_body_id'] = isset($_POST['sms_admin_new_request_body_id']) ? absint(wp_unslash($_POST['sms_admin_new_request_body_id'])) : '';
+            $settings['sms_admin_phones'] = isset($_POST['sms_admin_phones']) ? sanitize_textarea_field(wp_unslash($_POST['sms_admin_phones'])) : '';
+            $settings['sms_admin_new_request_values'] = isset($_POST['sms_admin_new_request_values']) ? sanitize_text_field(wp_unslash($_POST['sms_admin_new_request_values'])) : '{{name}}|{{phone}}|{{request_id}}';
             $settings['otp_length'] = 6;
             $settings['otp_ttl_minutes'] = self::bounded_int('otp_ttl_minutes', 5, 1, 15);
             $settings['otp_resend_seconds'] = self::bounded_int('otp_resend_seconds', 60, 30, 600);
@@ -235,18 +274,36 @@ final class ORIA_Settings
             echo '<tr><th scope="row">تعداد تصاویر</th><td><strong>حداکثر ۳ تصویر</strong><p class="description">این محدودیت در نسخه اول طبق تصمیم محصول ثابت است.</p></td></tr>';
             echo '</tbody></table>';
         } elseif ($tab === 'sms') {
-            echo '<h2>اتصال ملی پیامک و OTP</h2>';
-            echo '<p class="description">فعلاً تنظیمات ذخیره می‌شوند؛ ارسال واقعی در مرحله دوم پس از تطبیق با متد و پارامترهای مستندات حساب شما فعال خواهد شد.</p>';
+            echo '<h2>ملی پیامک — ارسال فقط با الگو (Pattern)</h2>';
+            echo '<p class="description">تمام پیام‌ها از الگوی تأییدشده و خط خدماتی اشتراکی ارسال می‌شوند. پیامک عادی و تبلیغاتی در این افزونه پیاده‌سازی نشده است.</p>';
             echo '<table class="form-table"><tbody>';
-            echo '<tr><th scope="row">فعال‌سازی پیامک</th><td><label><input type="checkbox" name="sms_enabled" value="1" ' . checked(1, $s['sms_enabled'], false) . '> ارسال پیامک OTP فعال باشد</label></td></tr>';
+            echo '<tr><th scope="row">فعال‌سازی درگاه</th><td><label><input type="checkbox" name="sms_enabled" value="1" ' . checked(1, $s['sms_enabled'], false) . '> ارسال پترن فعال باشد</label></td></tr>';
             echo '<tr><th scope="row"><label for="sms_username">نام کاربری ملی پیامک</label></th><td><input class="regular-text" id="sms_username" name="sms_username" value="' . esc_attr($s['sms_username']) . '"></td></tr>';
-            echo '<tr><th scope="row"><label for="sms_password">رمز عبور یا کلید وب‌سرویس</label></th><td><input class="regular-text" type="password" autocomplete="new-password" id="sms_password" name="sms_password" value="" placeholder="' . (!empty($s['sms_password']) ? 'اطلاعات ذخیره شده است؛ برای تغییر مقدار جدید وارد کنید' : 'رمز یا کلید وب‌سرویس') . '"><p class="description">مقدار قبلی نمایش داده نمی‌شود؛ خالی گذاشتن این فیلد آن را تغییر نمی‌دهد.</p></td></tr>';
-            echo '<tr><th scope="row"><label for="sms_pattern_code">کد پترن تأییدشده</label></th><td><input class="regular-text" id="sms_pattern_code" name="sms_pattern_code" value="' . esc_attr($s['sms_pattern_code']) . '"></td></tr>';
-            echo '<tr><th scope="row"><label for="sms_sender_number">شماره فرستنده (در صورت نیاز API)</label></th><td><input class="regular-text" id="sms_sender_number" name="sms_sender_number" value="' . esc_attr($s['sms_sender_number']) . '"></td></tr>';
+            echo '<tr><th scope="row"><label for="sms_password">رمز عبور یا کلید وب‌سرویس</label></th><td><input class="regular-text" type="password" autocomplete="new-password" id="sms_password" name="sms_password" value="" placeholder="' . (!empty($s['sms_password']) ? 'اطلاعات ذخیره شده است؛ برای تغییر مقدار جدید وارد کنید' : 'رمز یا کلید وب‌سرویس') . '"><p class="description">مقدار قبلی نمایش داده نمی‌شود. می‌توانید به‌جای ذخیره در دیتابیس، ثابت‌های ORIA_MELIPAYAMAK_USERNAME و ORIA_MELIPAYAMAK_PASSWORD را در wp-config.php تعریف کنید.</p></td></tr>';
+            echo '<tr><th scope="row"><label for="sms_pattern_separator">جداکننده متغیرهای پترن</label></th><td><select id="sms_pattern_separator" name="sms_pattern_separator"><option value="|" ' . selected('|', $s['sms_pattern_separator'], false) . '>|</option><option value=";" ' . selected(';', $s['sms_pattern_separator'], false) . '>;</option><option value="," ' . selected(',', $s['sms_pattern_separator'], false) . '>,</option><option value="،" ' . selected('،', $s['sms_pattern_separator'], false) . '>،</option></select><p class="description">با ترتیب متغیرهای پترن تأییدشده در پنل ملی پیامک یکسان باشد.</p></td></tr>';
+            echo '</tbody></table>';
+
+            echo '<h3>۱. کد تأیید موبایل مشتری</h3><table class="form-table"><tbody>';
+            echo '<tr><th scope="row"><label for="sms_otp_body_id">شناسه پترن OTP</label></th><td><input type="number" min="1" id="sms_otp_body_id" name="sms_otp_body_id" value="' . esc_attr($s['sms_otp_body_id']) . '"><p class="description">پترن باید یک متغیر برای کد شش‌رقمی داشته باشد.</p></td></tr>';
             echo '<tr><th scope="row">اعتبار کد</th><td><input type="number" min="1" max="15" name="otp_ttl_minutes" value="' . esc_attr($s['otp_ttl_minutes']) . '"> دقیقه</td></tr>';
             echo '<tr><th scope="row">فاصله ارسال مجدد</th><td><input type="number" min="30" max="600" name="otp_resend_seconds" value="' . esc_attr($s['otp_resend_seconds']) . '"> ثانیه</td></tr>';
-            echo '<tr><th scope="row">حداکثر تلاش ورود کد</th><td><input type="number" min="3" max="10" name="otp_max_attempts" value="' . esc_attr($s['otp_max_attempts']) . '"></td></tr>';
-            echo '<tr><th scope="row">طول کد</th><td><strong>۶ رقم</strong></td></tr></tbody></table>';
+            echo '<tr><th scope="row">حداکثر تلاش تأیید</th><td><input type="number" min="3" max="10" name="otp_max_attempts" value="' . esc_attr($s['otp_max_attempts']) . '"></td></tr>';
+            echo '</tbody></table>';
+
+            echo '<h3>۲. اطلاع‌رسانی ثبت درخواست به مشتری</h3><table class="form-table"><tbody>';
+            echo '<tr><th scope="row">فعال‌سازی</th><td><label><input type="checkbox" name="sms_customer_request_enabled" value="1" ' . checked(1, $s['sms_customer_request_enabled'], false) . '> پس از ثبت موفق درخواست، پیام پترنی به مشتری ارسال شود</label></td></tr>';
+            echo '<tr><th scope="row"><label for="sms_customer_request_body_id">شناسه پترن مشتری</label></th><td><input type="number" min="1" id="sms_customer_request_body_id" name="sms_customer_request_body_id" value="' . esc_attr($s['sms_customer_request_body_id']) . '"></td></tr>';
+            echo '<tr><th scope="row"><label for="sms_customer_request_values">ترتیب متغیرهای پترن</label></th><td><input class="large-text" id="sms_customer_request_values" name="sms_customer_request_values" value="' . esc_attr($s['sms_customer_request_values']) . '"><p class="description">نمونه: {{name}}|{{request_id}}|{{city}} — فقط متغیرهای پشتیبانی‌شده استفاده شوند.</p></td></tr>';
+            echo '</tbody></table>';
+
+            echo '<h3>۳. اعلان درخواست جدید به مدیر</h3><table class="form-table"><tbody>';
+            echo '<tr><th scope="row">فعال‌سازی</th><td><label><input type="checkbox" name="sms_admin_new_request_enabled" value="1" ' . checked(1, $s['sms_admin_new_request_enabled'], false) . '> برای هر درخواست جدید به مدیران پیام پترنی ارسال شود</label></td></tr>';
+            echo '<tr><th scope="row"><label for="sms_admin_phones">شماره موبایل مدیران</label></th><td><textarea class="large-text" rows="3" id="sms_admin_phones" name="sms_admin_phones">' . esc_textarea($s['sms_admin_phones']) . '</textarea><p class="description">شماره‌ها را با ویرگول یا در خط‌های جدا وارد کنید.</p></td></tr>';
+            echo '<tr><th scope="row"><label for="sms_admin_new_request_body_id">شناسه پترن مدیر</label></th><td><input type="number" min="1" id="sms_admin_new_request_body_id" name="sms_admin_new_request_body_id" value="' . esc_attr($s['sms_admin_new_request_body_id']) . '"></td></tr>';
+            echo '<tr><th scope="row"><label for="sms_admin_new_request_values">ترتیب متغیرهای پترن</label></th><td><input class="large-text" id="sms_admin_new_request_values" name="sms_admin_new_request_values" value="' . esc_attr($s['sms_admin_new_request_values']) . '"><p class="description">نمونه: {{name}}|{{phone}}|{{request_id}}|{{city}}</p></td></tr>';
+            echo '</tbody></table>';
+
+            echo '<p class="description"><strong>متغیرهای قابل استفاده:</strong> {{code}} فقط در پترن OTP از طریق مقدار مستقیم ارسال می‌شود؛ برای اعلان‌ها: {{name}}، {{phone}}، {{request_id}}، {{city}}، {{area_sqm}} و {{status}}.</p>';
         } elseif ($tab === 'ai') {
             echo '<h2>تنظیمات هوش مصنوعی</h2><p class="description">کلیدها فقط سمت سرور استفاده می‌شوند؛ در این مرحله درخواست خارجی ارسال نمی‌شود.</p>';
             echo '<table class="form-table"><tbody>';

@@ -7,7 +7,9 @@ final class ORIA_Plugin
 {
     public static function init()
     {
+        ORIA_Activator::maybe_upgrade();
         ORIA_Settings::init();
+        ORIA_REST_API::init();
 
         if (is_admin()) {
             ORIA_Admin::init();
