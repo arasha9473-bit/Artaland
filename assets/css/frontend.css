@@ -430,3 +430,47 @@
     .oria-app-v2 .oria-content { padding: 0; }
     .oria-app-v2 .oria-customer-report { display: block !important; }
 }
+
+
+/* Customer return link and report access */
+.oria-app-v2 .oria-tracking-panel {
+    margin: 23px auto 27px;
+    max-width: 850px;
+    padding: 19px;
+    border: 1px solid #e0e9e0;
+    border-radius: 16px;
+    background: linear-gradient(135deg,#f7faf6,#eef5ef);
+    text-align: right;
+}
+.oria-tracking-copy { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.oria-tracking-copy strong { color: #263b2c; font-size: 13px; font-weight: 850; }
+.oria-tracking-copy small { color: #6d7c70; font-size: 10px; line-height: 1.9; }
+.oria-tracking-controls { display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: 9px; align-items: center; }
+.oria-tracking-controls input {
+    min-width: 0; min-height: 45px; padding: 10px 12px; border: 1px solid #dce5dc;
+    border-radius: 10px; background: #fff; color: #405346; direction: ltr; text-align: left;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px;
+}
+.oria-tracking-controls .oria-button { min-height: 45px; padding: 0 15px; font-size: 10px; text-decoration: none; white-space: nowrap; }
+.oria-tracking-feedback { display: block; min-height: 16px; margin-top: 8px; color: #28704d; font-size: 10px; }
+.oria-app-v2 .oria-analysis-state { border-right: 3px solid var(--oria-gold); }
+.oria-app-v2 .oria-customer-report { scroll-margin-top: 22px; }
+.oria-app-v2 .oria-customer-report-head { padding-bottom: 17px; border-bottom: 1px solid #e8ede8; }
+.oria-app-v2 .oria-report-summary { padding: 20px; border-radius: 15px; background: #f3f7f2; }
+.oria-app-v2 .oria-report-summary p { color: #38493d; font-size: 13px; line-height: 2.1; }
+.oria-app-v2 .oria-report-section { margin-top: 22px; padding: 18px; border: 1px solid #e9eee9; border-radius: 15px; background: #fff; }
+.oria-app-v2 .oria-report-section h5 { margin: 0 0 13px; color: #26382b; font-size: 13px; font-weight: 850; }
+.oria-app-v2 .oria-report-section li { margin: 7px 0; color: #59685c; font-size: 11px; line-height: 1.9; }
+.oria-app-v2 .oria-observation-card { margin: 10px 0; padding: 13px 15px; border-radius: 12px; background: #f7f9f6; }
+.oria-app-v2 .oria-observation-card strong { color: #2d4233; font-size: 12px; }
+.oria-app-v2 .oria-observation-card p { margin: 6px 0; color: #59685c; font-size: 11px; line-height: 2; }
+.oria-app-v2 .oria-recommendation-card { border-radius: 13px; }
+.oria-app-v2 .oria-report-handoff { margin-top: 20px; padding: 20px; border-radius: 15px; background: #17271d; color: #fff; }
+.oria-app-v2 .oria-report-handoff strong { color: var(--oria-gold); }
+.oria-app-v2 .oria-report-handoff p { color: rgba(255,255,255,.78); font-size: 11px; line-height: 2; }
+@media (max-width: 760px) {
+    .oria-tracking-controls { grid-template-columns: 1fr 1fr; }
+    .oria-tracking-controls input { grid-column: 1/-1; }
+    .oria-tracking-controls .oria-button, .oria-tracking-controls a { width: 100%; min-width: 0; padding: 0 8px; font-size: 9px; }
+    .oria-app-v2 .oria-tracking-panel { padding: 14px; }
+}
