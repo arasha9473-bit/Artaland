@@ -214,6 +214,10 @@
         var resendTimer = null;
         var reportPollTimer = null;
         var reportPollAttempts = 0;
+        var analysisMinimumWaitUntil = 0;
+        var pendingAnalysisReport = null;
+        var analysisMessageTimer = null;
+        var analysisMessageIndex = 0;
         var reportPollInFlight = false;
         var assessmentStartedAt = 0;
         var currentRequestId = 0;
