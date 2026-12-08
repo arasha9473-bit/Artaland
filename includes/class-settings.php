@@ -27,7 +27,7 @@ final class ORIA_Settings
             'sms_password' => '',
             'sms_pattern_code' => '',
             'sms_sender_number' => '',
-            'sms_pattern_separator' => '|',
+            'sms_pattern_separator' => ';',
             'sms_otp_body_id' => '',
             'sms_customer_request_enabled' => 0,
             'sms_customer_request_body_id' => '',
@@ -188,7 +188,7 @@ final class ORIA_Settings
             if ($password !== '') {
                 $settings['sms_password'] = $password;
             }
-            $separator = isset($_POST['sms_pattern_separator']) ? sanitize_text_field(wp_unslash($_POST['sms_pattern_separator'])) : '|';
+            $separator = isset($_POST['sms_pattern_separator']) ? sanitize_text_field(wp_unslash($_POST['sms_pattern_separator'])) : ';';
             $settings['sms_pattern_separator'] = in_array($separator, array('|', ';', ',', '،'), true) ? $separator : '|';
             $settings['sms_otp_body_id'] = isset($_POST['sms_otp_body_id']) ? absint(wp_unslash($_POST['sms_otp_body_id'])) : '';
             $settings['sms_customer_request_enabled'] = !empty($_POST['sms_customer_request_enabled']) ? 1 : 0;
@@ -320,7 +320,7 @@ final class ORIA_Settings
             echo '<tr><th scope="row">فعال‌سازی درگاه</th><td><label><input type="checkbox" name="sms_enabled" value="1" ' . checked(1, $s['sms_enabled'], false) . '> ارسال پترن فعال باشد</label></td></tr>';
             echo '<tr><th scope="row"><label for="sms_username">نام کاربری ملی پیامک</label></th><td><input class="regular-text" id="sms_username" name="sms_username" value="' . esc_attr($s['sms_username']) . '"></td></tr>';
             echo '<tr><th scope="row"><label for="sms_password">رمز عبور یا کلید وب‌سرویس</label></th><td><input class="regular-text" type="password" autocomplete="new-password" id="sms_password" name="sms_password" value="" placeholder="' . (!empty($s['sms_password']) ? 'اطلاعات ذخیره شده است؛ برای تغییر مقدار جدید وارد کنید' : 'رمز یا کلید وب‌سرویس') . '"><p class="description">مقدار قبلی نمایش داده نمی‌شود. می‌توانید به‌جای ذخیره در دیتابیس، ثابت‌های ORIA_MELIPAYAMAK_USERNAME و ORIA_MELIPAYAMAK_PASSWORD را در wp-config.php تعریف کنید.</p></td></tr>';
-            echo '<tr><th scope="row"><label for="sms_pattern_separator">جداکننده متغیرهای پترن</label></th><td><select id="sms_pattern_separator" name="sms_pattern_separator"><option value="|" ' . selected('|', $s['sms_pattern_separator'], false) . '>|</option><option value=";" ' . selected(';', $s['sms_pattern_separator'], false) . '>;</option><option value="," ' . selected(',', $s['sms_pattern_separator'], false) . '>,</option><option value="،" ' . selected('،', $s['sms_pattern_separator'], false) . '>،</option></select><p class="description">با ترتیب متغیرهای پترن تأییدشده در پنل ملی پیامک یکسان باشد.</p></td></tr>';
+            echo '<tr><th scope="row"><label for="sms_pattern_separator">جداکننده متغیرهای پترن</label></th><td><select id="sms_pattern_separator" name="sms_pattern_separator"><option value="|" ' . selected(';', $s['sms_pattern_separator'], false) . '>;</option><option value="|" ' . selected('|', $s['sms_pattern_separator'], false) . '>|</option><option value="," ' . selected(',', $s['sms_pattern_separator'], false) . '>,</option><option value="،" ' . selected('،', $s['sms_pattern_separator'], false) . '>،</option></select><p class="description">برای وب‌سرویس ملی پیامک معمولاً از ; استفاده می‌شود؛ ترتیب و تعداد مقادیر باید با متغیرهای پترن تأییدشده یکسان باشد.</p></td></tr>';
             echo '</tbody></table>';
 
             echo '<h3>۱. کد تأیید موبایل مشتری (ضروری)</h3><p class="description">در پنل ملی پیامک یک پترن خدماتی بسازید که دقیقاً یک جای‌نگهدار برای کد یک‌بارمصرف داشته باشد. پس از تأیید پترن، شناسه عددی Body ID را وارد کنید. کد شش‌رقمی توسط افزونه جای‌گذاری می‌شود.</p><table class="form-table"><tbody>';
