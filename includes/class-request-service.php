@@ -309,9 +309,9 @@ final class ORIA_Request_Service
 
         $callback_window = isset($request['callback_window']) ? sanitize_key((string) $request['callback_window']) : '';
         $windows = array(
-            'morning' => 'صبح (۹ تا ۱۲)',
-            'afternoon' => 'ظهر تا عصر (۱۲ تا ۱۷)',
-            'evening' => 'عصر (۱۷ تا ۲۰)',
+            'morning' => 'صبح',
+            'afternoon' => 'بعدازظهر',
+            'evening' => 'عصر',
             'anytime' => 'هر زمان در ساعات کاری',
         );
         if ($callback_window !== '' && !isset($windows[$callback_window])) {
