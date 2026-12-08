@@ -497,6 +497,7 @@ final class ORIA_Admin
         if ($updated === false) { wp_die('ذخیره لینک اختصاصی انجام نشد.', 500); }
 
         $page_url = self::customer_form_page_url();
+        if (!$page_url) { wp_die('برای ساخت لینک، ابتدا یک برگه منتشرشده شامل کد کوتاه [office_renovation_assistant] ایجاد کنید.', 400); }
         $tracking_url = $page_url . '#oria-request=' . $request_id . '.' . $token;
         $transient_key = 'oria_admin_tracking_link_' . get_current_user_id() . '_' . $request_id;
         set_transient($transient_key, $tracking_url, 30 * MINUTE_IN_SECONDS);
@@ -523,7 +524,7 @@ final class ORIA_Admin
         $pages = get_posts(array(
             'post_type' => 'page',
             'post_status' => 'publish',
-            'numberposts' => 50,
+            'numberposts' => 100,
             'orderby' => 'ID',
             'order' => 'ASC',
         ));
@@ -532,7 +533,7 @@ final class ORIA_Admin
                 return get_permalink($page->ID);
             }
         }
-        return home_url('/');
+        return false;
     }
 
     public static function handle_run_analysis()
