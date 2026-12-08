@@ -141,3 +141,18 @@
 .oria-provider-diagnostic { display:block;margin-top:7px;padding:8px 10px;border-radius:8px;background:#fff5e8;color:#87551c;font-size:11px;line-height:1.8;overflow-wrap:anywhere; }
 .oria-admin-info,.oria-report-summary { border-radius:12px; }
 @media(max-width:782px){.oria-settings-wrap .form-table th,.oria-settings-wrap .form-table td{display:block;width:auto;border-radius:9px}.oria-admin-hero{padding:22px}.oria-dashboard-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Customer tracking link tools */
+.oria-admin-tracking-panel { margin: 22px 0; }
+.oria-admin-tracking-panel > p { color: #6f7c72; line-height: 1.9; }
+.oria-admin-tracking-controls { display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: 8px; align-items: center; margin: 10px 0 16px; }
+.oria-admin-tracking-controls input { width: 100%; min-width: 0; min-height: 38px; padding: 8px 11px; border: 1px solid #d9e1d9; border-radius: 8px; direction: ltr; text-align: left; font-size: 11px; }
+.oria-admin-tracking-label { display: block; margin-top: 12px; font-weight: 700; }
+.oria-issue-tracking-form { margin: 9px 0 6px; }
+.oria-admin-tracking-panel .description { display: block; color: #849087; font-size: 11px; line-height: 1.8; }
+@media (max-width: 782px) {
+    .oria-admin-tracking-controls { grid-template-columns: 1fr 1fr; }
+    .oria-admin-tracking-controls input { grid-column: 1 / -1; }
+    .oria-admin-tracking-controls > * { min-width: 0; text-align: center; }
+}
