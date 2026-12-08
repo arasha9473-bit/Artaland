@@ -52,8 +52,8 @@ final class ORIA_Notifications
 
     public static function template_values($template, array $context)
     {
-        $separator = (string) ORIA_Settings::get('sms_pattern_separator', '|');
-        if (!in_array($separator, array('|', ';', ',', '،'), true)) { $separator = '|'; }
+        $separator = (string) ORIA_Settings::get('sms_pattern_separator', ';');
+        if (!in_array($separator, array(';', '|', ',', '،'), true)) { $separator = ';'; }
 
         $tokens = array_map('trim', explode($separator, (string) $template));
         if (empty($tokens)) { return new WP_Error('oria_empty_sms_template', 'قالب متغیرهای پترن خالی است.'); }
