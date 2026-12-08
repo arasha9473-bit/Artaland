@@ -78,9 +78,9 @@ final class ORIA_Settings
             array('key' => 'bedroom_count', 'label' => 'تعداد اتاق خواب', 'type' => 'select', 'section' => 'property', 'project_types' => array('residential_apartment'), 'required' => 0, 'enabled' => 1, 'options' => array('یک خواب', 'دو خواب', 'سه خواب', 'چهار خواب یا بیشتر', 'نامشخص')),
             array('key' => 'unit_status', 'label' => 'وضعیت فعلی آپارتمان', 'type' => 'image_select', 'section' => 'property', 'project_types' => array('residential_apartment'), 'required' => 0, 'enabled' => 1, 'options' => array('در حال سکونت|occupied|' . $home_image, 'تخلیه و آماده بازسازی|vacant|' . $clean_image, 'واحد نوساز|new_unit|' . $meeting_image)),
             array('key' => 'project_goal', 'label' => 'هدف اصلی از بازسازی', 'type' => 'textarea', 'section' => 'needs', 'project_types' => array('all'), 'required' => 1, 'enabled' => 1, 'options' => array()),
-            array('key' => 'office_areas', 'label' => 'کدام بخش‌های دفتر نیاز به نوسازی دارند؟', 'type' => 'image_select', 'section' => 'needs', 'project_types' => array('office'), 'required' => 0, 'enabled' => 1, 'options' => array('فضای کار کارکنان|work_area|' . $office_image, 'اتاق مدیریت|management|' . $meeting_image, 'اتاق جلسات|meeting|' . $clean_image, 'پذیرش و انتظار|reception|' . $building_image, 'همه بخش‌ها|all_areas|' . $warm_image)),
-            array('key' => 'building_areas', 'label' => 'کدام بخش‌های ساختمان باید بازسازی شوند؟', 'type' => 'image_select', 'section' => 'needs', 'project_types' => array('administrative_building'), 'required' => 0, 'enabled' => 1, 'options' => array('لابی و ورودی|lobby|' . $building_image, 'راهرو و مشاعات|corridors|' . $meeting_image, 'طبقات و واحدها|floors|' . $office_image, 'نما و محوطه|facade|' . $clean_image, 'بازسازی کل ساختمان|whole_building|' . $warm_image)),
-            array('key' => 'apartment_areas', 'label' => 'کدام بخش‌های آپارتمان نیاز به نوسازی دارند؟', 'type' => 'image_select', 'section' => 'needs', 'project_types' => array('residential_apartment'), 'required' => 0, 'enabled' => 1, 'options' => array('آشپزخانه|kitchen|' . $home_image, 'پذیرایی و نشیمن|living|' . $warm_image, 'اتاق خواب‌ها|bedrooms|' . $clean_image, 'سرویس و حمام|bathrooms|' . $meeting_image, 'کل واحد|whole_unit|' . $office_image)),
+            array('key' => 'office_areas', 'label' => 'کدام بخش‌های دفتر نیاز به نوسازی دارند؟', 'type' => 'image_multi_select', 'section' => 'needs', 'project_types' => array('office'), 'required' => 0, 'enabled' => 1, 'options' => array('فضای کار کارکنان|work_area|' . $office_image, 'اتاق مدیریت|management|' . $meeting_image, 'اتاق جلسات|meeting|' . $clean_image, 'پذیرش و انتظار|reception|' . $building_image, 'همه بخش‌ها|all_areas|' . $warm_image)),
+            array('key' => 'building_areas', 'label' => 'کدام بخش‌های ساختمان باید بازسازی شوند؟', 'type' => 'image_multi_select', 'section' => 'needs', 'project_types' => array('administrative_building'), 'required' => 0, 'enabled' => 1, 'options' => array('لابی و ورودی|lobby|' . $building_image, 'راهرو و مشاعات|corridors|' . $meeting_image, 'طبقات و واحدها|floors|' . $office_image, 'نما و محوطه|facade|' . $clean_image, 'بازسازی کل ساختمان|whole_building|' . $warm_image)),
+            array('key' => 'apartment_areas', 'label' => 'کدام بخش‌های آپارتمان نیاز به نوسازی دارند؟', 'type' => 'image_multi_select', 'section' => 'needs', 'project_types' => array('residential_apartment'), 'required' => 0, 'enabled' => 1, 'options' => array('آشپزخانه|kitchen|' . $home_image, 'پذیرایی و نشیمن|living|' . $warm_image, 'اتاق خواب‌ها|bedrooms|' . $clean_image, 'سرویس و حمام|bathrooms|' . $meeting_image, 'کل واحد|whole_unit|' . $office_image)),
             array('key' => 'current_condition', 'label' => 'وضعیت کلی فضا از نظر شما', 'type' => 'select', 'section' => 'needs', 'project_types' => array('all'), 'required' => 0, 'enabled' => 1, 'options' => array('نیاز به تغییرات جزئی دارد', 'فرسوده یا قدیمی است', 'چیدمان فعلی مناسب نیست', 'نیازمند بازسازی اساسی است', 'هنوز مطمئن نیستم')),
             array('key' => 'budget_range', 'label' => 'بودجه تقریبی پروژه', 'type' => 'select', 'section' => 'preferences', 'project_types' => array('all'), 'required' => 0, 'enabled' => 1, 'options' => array('اقتصادی', 'متوسط', 'بالا', 'پروژه ویژه', 'هنوز مشخص نیست')),
             array('key' => 'preferred_style', 'label' => 'سبک طراحی مورد علاقه', 'type' => 'image_select', 'section' => 'preferences', 'project_types' => array('all'), 'required' => 0, 'enabled' => 1, 'options' => array('مدرن و مینیمال|modern_minimal|' . $clean_image, 'گرم و طبیعی|warm_natural|' . $warm_image, 'صنعتی و معاصر|industrial|' . $building_image, 'کلاسیک و لوکس|classic|' . $meeting_image, 'ساده و کاربردی|functional|' . $office_image)),
@@ -210,7 +210,7 @@ final class ORIA_Settings
         $raw_fields = isset($_POST['fields']) ? wp_unslash($_POST['fields']) : array();
         $clean_fields = array();
         $used_keys = array();
-        $allowed_types = array('text', 'textarea', 'number', 'email', 'tel', 'select', 'image_select', 'checkbox');
+        $allowed_types = array('text', 'textarea', 'number', 'email', 'tel', 'select', 'image_select', 'image_multi_select', 'checkbox');
 
         if (is_array($raw_fields)) {
             foreach ($raw_fields as $raw_field) {
@@ -222,7 +222,7 @@ final class ORIA_Settings
                 $label = isset($raw_field['label']) ? sanitize_text_field($raw_field['label']) : '';
                 $type = isset($raw_field['type']) ? sanitize_key($raw_field['type']) : 'text';
 
-                if ($key === '' || $label === '' || !in_array($type, $allowed_types, true) || in_array($key, $used_keys, true)) {
+                if ($key === '' || in_array($key, array('full_name', 'phone', 'company_name', 'job_title', 'privacy_consent', 'ai_processing_consent', 'project_type'), true) || $label === '' || !in_array($type, $allowed_types, true) || in_array($key, $used_keys, true)) {
                     continue;
                 }
 
@@ -545,11 +545,11 @@ final class ORIA_Settings
     private static function render_fields_tab()
     {
         $fields = self::form_fields(true);
-        $types = array('text' => 'متن کوتاه', 'textarea' => 'متن بلند', 'number' => 'عدد', 'email' => 'ایمیل', 'tel' => 'تلفن', 'select' => 'فهرست انتخابی', 'image_select' => 'انتخاب تصویری', 'checkbox' => 'چک‌باکس');
+        $types = array('text' => 'متن کوتاه', 'textarea' => 'متن بلند', 'number' => 'عدد', 'email' => 'ایمیل', 'tel' => 'تلفن', 'select' => 'فهرست انتخابی', 'image_select' => 'انتخاب تصویری', 'image_multi_select' => 'انتخاب چندتصویری', 'checkbox' => 'چک‌باکس');
 
         self::open_form('fields');
         echo '<h2>مدیریت فیلدهای فرم مشتری</h2>';
-        echo '<p class="description">نام، موبایل و OTP به‌عنوان فیلدهای امنیتی ثابت باقی می‌مانند. فیلدهای دیگر را در بخش‌های تماس، مشخصات ملک، نیازها، ترجیحات و توضیحات تکمیلی اضافه/حذف کنید و برای هر نوع ملک محدود کنید. برای «انتخاب تصویری» هر گزینه را به شکل عنوان|مقدار|URL تصویر در یک خط وارد کنید.</p>';
+        echo '<p class="description">نام، موبایل و OTP به‌عنوان فیلدهای امنیتی ثابت باقی می‌مانند. فیلدهای دیگر را در بخش‌های تماس، مشخصات ملک، نیازها، ترجیحات و توضیحات تکمیلی اضافه/حذف کنید و برای هر نوع ملک محدود کنید. برای «انتخاب تصویری» و «انتخاب چندتصویری» هر گزینه را به شکل عنوان|مقدار|URL تصویر در یک خط وارد کنید.</p>';
         echo '<table class="widefat striped oria-fields-table"><thead><tr><th>فعال</th><th>کلید فنی</th><th>عنوان نمایشی</th><th>نوع</th><th>بخش فرم</th><th>مخصوص نوع ملک</th><th>اجباری</th><th>گزینه‌ها</th><th>حذف</th><th>ترتیب</th></tr></thead><tbody id="oria-fields-body">';
 
         foreach ($fields as $index => $field) {
