@@ -74,7 +74,7 @@
 
     function parseOption(option, type) {
         var parts = String(option).split('|');
-        if (type === 'image_select') {
+        if (type === 'image_select' || type === 'image_multi_select') {
             return {
                 label: (parts[0] || '').trim(),
                 value: (parts[1] || parts[0] || '').trim(),
@@ -111,11 +111,20 @@
                 radio.setAttribute('aria-label', option.label);
                 label.appendChild(radio);
                 if (option.image) {
-                    var image = el('img');
-                    image.src = option.image;
-                    image.alt = option.label;
-                    image.loading = 'lazy';
-                    label.appendChild(image);
+                    var atlasMatch = option.image.match(/^(.*artaland-interior-atlas\\.webp)#slot-([0-5])$/i);
+                    if (atlasMatch) {
+                        var photo = el('span', 'oria-photo-tile');
+                        photo.dataset.photoSlot = atlasMatch[2];
+                        photo.setAttribute('role', 'img');
+                        photo.setAttribute('aria-label', option.label);
+                        label.appendChild(photo);
+                    } else {
+                        var image = el('img');
+                        image.src = option.image;
+                        image.alt = option.label;
+                        image.loading = 'lazy';
+                        label.appendChild(image);
+                    }
                 } else {
                     label.appendChild(el('span', 'oria-visual-option-placeholder', 'A'));
                 }
@@ -576,6 +585,17 @@
             root.querySelector('[data-analysis-state]').hidden = true;
         }
 
+        function updateAnalysisProgress(status) {
+            var step = 1;
+            if (['processing', 'retrying'].indexOf(status) !== -1) { step = 2; }
+            if (status === 'completed') { step = 3; }
+            root.querySelectorAll('[data-analysis-step]').forEach(function (item) {
+                var number = Number(item.dataset.analysisStep);
+                item.classList.toggle('is-active', number === step);
+                item.classList.toggle('is-complete', number < step);
+            });
+        }
+
         function stopReportPolling() {
             if (reportPollTimer) { window.clearTimeout(reportPollTimer); reportPollTimer = null; }
         }
@@ -584,63 +604,72 @@
             if (!currentRequestId || !currentRequestToken) { return; }
             var state = root.querySelector('[data-analysis-state]');
             var checkButton = root.querySelector('[data-check-report]');
-            if (manual) { checkButton.disabled = true; checkButton.textContent = 'در حال بررسی...'; }
+            if (manual) { checkButton.disabled = true; checkButton.textContent = 'در حال دریافت گزارش...'; }
             request('requests/' + currentRequestId + '/report', {
                 headers: { 'X-ORIA-Request-Token': currentRequestToken }
             }).then(function (data) {
                 if (data.report && typeof data.report === 'object') {
+                    updateAnalysisProgress('completed');
                     stopReportPolling();
                     renderCustomerReport(data.report);
                     checkButton.hidden = true;
                     return;
                 }
-                if (data.status === 'not_consented') {
-                    state.textContent = 'درخواست ثبت شد؛ چون با ارسال تصاویر به سرویس تحلیل موافقت نکردید، گزارش هوش مصنوعی ساخته نمی‌شود.';
-                    checkButton.hidden = true;
-                    stopReportPolling();
+
+                var analysisStatus = data.analysis_status || data.status || 'queued';
+                if (['not_started', 'submitted', 'pending', 'unknown'].indexOf(analysisStatus) !== -1) {
+                    analysisStatus = 'queued';
+                }
+                updateAnalysisProgress(analysisStatus);
+
+                if (analysisStatus === 'completed' || analysisStatus === 'report_unavailable') {
+                    if (reportPollAttempts < 6) {
+                        state.textContent = 'پردازش اصلی به پایان رسیده است؛ گزارش در حال بازیابی و آماده‌سازی برای نمایش است. لطفاً همین صفحه را باز نگه دارید.';
+                        reportPollAttempts += 1;
+                        reportPollTimer = window.setTimeout(function () { checkAnalysisReport(false); }, 4000);
+                    } else {
+                        state.textContent = 'تحلیل پروژه تکمیل شده، اما دریافت نسخه نهایی گزارش با اختلال روبه‌رو شده است. اطلاعات شما محفوظ است؛ از دکمه زیر برای تلاش دوباره استفاده کنید یا لینک پیگیری را بعداً باز کنید.';
+                        checkButton.hidden = false;
+                        checkButton.disabled = false;
+                        checkButton.textContent = 'تلاش دوباره برای دریافت گزارش';
+                        stopReportPolling();
+                    }
                     return;
                 }
-                var analysisStatus = data.analysis_status || data.status || 'unknown';
-                if (analysisStatus === 'completed') {
-                    stopReportPolling();
-                    state.textContent = 'تحلیل در سمت سرور تکمیل شده است، اما گزارش از مسیر عمومی دریافت نشد. با دکمه زیر دوباره تلاش کنید یا لینک پیگیری را بعداً باز کنید.';
-                    checkButton.hidden = false;
-                    checkButton.disabled = false;
-                    checkButton.textContent = 'دریافت دوباره گزارش';
-                    return;
-                }
+
                 var labels = {
-                    queued: 'تصاویر دریافت شد و در صف ارزیابی هوشمند قرار گرفت...',
-                    retrying: 'سرویس تحلیل موقتاً مشغول است؛ تلاش مجدد برنامه‌ریزی شده است...',
-                    processing: 'تصاویر و اطلاعات پروژه در حال ارزیابی هستند...',
-                    failed: 'ارزیابی خودکار تکمیل نشد. درخواست شما ثبت است و تیم آرتالند آن را بررسی می‌کند.',
-                    awaiting_manual: 'درخواست ثبت شده و در انتظار بررسی کارشناسی است.',
-                    awaiting_configuration: 'سرویس تحلیل هوشمند هنوز در سایت پیکربندی نشده است؛ درخواست شما با موفقیت ثبت شده است.'
+                    queued: 'درخواست شما در صف ارزیابی قرار گرفته است؛ اطلاعات پروژه مرتب‌سازی می‌شود و نوبت بررسی تصاویر نزدیک است.',
+                    retrying: 'سرویس تحلیل در حال بازیابی است؛ درخواست شما حفظ شده و تلاش بعدی به‌صورت خودکار انجام می‌شود.',
+                    processing: 'در حال بررسی جزئیات فضا، نور، چیدمان و تصاویر ارسالی هستیم؛ سپس پیشنهادهای اجرایی متناسب با پروژه تدوین می‌شود.',
+                    failed: 'در ساخت گزارش خودکار وقفه‌ای رخ داده است. درخواست شما ثبت و محفوظ است و تیم آرتالند می‌تواند آن را بررسی کند.',
+                    awaiting_manual: 'اطلاعات پروژه ثبت شده و برای بررسی تکمیلی در صف کارشناسی آرتالند قرار دارد.',
+                    awaiting_configuration: 'درخواست شما با موفقیت ثبت شده است؛ سرویس تولید گزارش هنوز در تنظیمات سایت فعال نشده است.'
                 };
-                state.textContent = labels[analysisStatus] || 'وضعیت تحلیل از سرور دریافت شد؛ در حال بررسی نتیجه...';
+                state.textContent = labels[analysisStatus] || labels.queued;
+
                 if (analysisStatus === 'failed' || analysisStatus === 'awaiting_manual' || analysisStatus === 'awaiting_configuration') {
                     stopReportPolling();
                     checkButton.hidden = false;
                     checkButton.disabled = false;
                     checkButton.textContent = 'بررسی دوباره گزارش';
-                } else if (reportPollAttempts < 18) {
+                } else if (reportPollAttempts < 24) {
                     reportPollAttempts += 1;
                     reportPollTimer = window.setTimeout(function () { checkAnalysisReport(false); }, 5000);
                 } else {
                     checkButton.hidden = false;
                     checkButton.disabled = false;
                     checkButton.textContent = 'بررسی دوباره گزارش';
-                    state.textContent += ' این صفحه را باز نگه دارید یا بعداً دوباره گزارش را بررسی کنید.';
+                    state.textContent = 'ارزیابی شما در حال انجام است و ممکن است به زمان بیشتری نیاز داشته باشد. لینک پیگیری را ذخیره کنید؛ این صفحه را هم می‌توانید بعداً دوباره باز کنید.';
                     stopReportPolling();
                 }
-            }).catch(function (error) {
-                state.textContent = 'درخواست شما ثبت شده است؛ دریافت گزارش در حال حاضر ممکن نشد. ' + error.message;
+            }).catch(function () {
+                state.textContent = 'درخواست شما ثبت شده است؛ ارتباط با سرویس گزارش موقتاً برقرار نشد. اطلاعات پروژه از بین نرفته و می‌توانید دوباره وضعیت را بررسی کنید.';
                 checkButton.hidden = false;
                 checkButton.disabled = false;
-                checkButton.textContent = 'بررسی دوباره گزارش';
+                checkButton.textContent = 'تلاش دوباره برای دریافت گزارش';
                 stopReportPolling();
             }).finally(function () {
-                if (manual) { checkButton.disabled = false; checkButton.textContent = 'بررسی دوباره گزارش'; }
+                if (manual) { checkButton.disabled = false; }
             });
         }
 
@@ -672,7 +701,7 @@
             root.querySelector('[data-request-id]').textContent = '#' + currentRequestId;
             setStage('success');
             updateTrackingLink();
-            root.querySelector('[data-analysis-state]').textContent = 'در حال بررسی آخرین وضعیت گزارش شما...';
+            root.querySelector('[data-analysis-state]').textContent = 'در حال بازیابی آخرین وضعیت پروژه و گزارش ارزیابی شما...';
             reportPollAttempts = 0;
             checkAnalysisReport(false);
         }
@@ -745,7 +774,7 @@
                 project_goal: values.project_goal || ''
             }));
             formData.append('privacy_consent', '1');
-            formData.append('ai_processing_consent', root.querySelector('[name="ai_processing_consent"]').checked ? '1' : '0');
+            
             selectedFiles.forEach(function (file, index) {
                 formData.append('images[' + index + ']', file, file.name);
             });
@@ -761,12 +790,9 @@
                 setStage('success');
                 rememberRequestInUrl();
                 var state = root.querySelector('[data-analysis-state]');
-                if (!root.querySelector('[name="ai_processing_consent"]').checked || data.analysis_status === 'not_consented') {
-                    state.textContent = 'درخواست شما ثبت شد. برای حفظ انتخاب حریم خصوصی، تصاویر به سرویس هوش مصنوعی ارسال نشده‌اند؛ کارشناسان آرتالند درخواست را بررسی می‌کنند.';
-                } else {
-                    state.textContent = 'درخواست ثبت شد. تصاویر و اطلاعات غیرهویتی پروژه برای تهیه ارزیابی اولیه ارسال شده‌اند...';
-                    checkAnalysisReport(false);
-                }
+                state.textContent = 'ارزیابی اختصاصی پروژه شما آغاز شد. ابتدا تصاویر و مشخصات بررسی می‌شوند و سپس نتیجه در همین صفحه قرار می‌گیرد.';
+                reportPollAttempts = 0;
+                checkAnalysisReport(false);
             }).catch(function (error) {
                 showAlert(root, error.message, 'is-error');
             }).finally(function () { setBusy(submitButton, false); });
