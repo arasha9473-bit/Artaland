@@ -72,11 +72,15 @@ final class ORIA_Melipayamak
             return new WP_Error('oria_sms_provider_response', 'پاسخ سرویس پیامک قابل تأیید نیست.', array('status' => 502));
         }
 
-        // The official PHP SDK documents Value as the record ID or an error number.
+        // MelliPayamak documents Value as either a record ID or an error number.
+        // Require RetStatus=1 as well as a positive numeric record ID to avoid
+        // treating a positive provider error code as a successful submission.
         $value = isset($decoded['Value']) ? $decoded['Value'] : (isset($decoded['value']) ? $decoded['value'] : null);
-        $message_id = (is_numeric($value) && (int) $value > 0) ? (string) (int) $value : '';
-        $success = ($message_id !== '');
-        $ret_status = isset($decoded['RetStatus']) ? sanitize_text_field((string) $decoded['RetStatus']) : '';
+        $message_id = (is_scalar($value) && preg_match('/^\\d+$/', (string) $value) && (float) $value > 0)
+            ? sanitize_text_field((string) $value)
+            : '';
+        $ret_status = isset($decoded['RetStatus']) ? (int) $decoded['RetStatus'] : 0;
+        $success = ($ret_status === 1 && $message_id !== '');
         $provider_message = isset($decoded['StrRetStatus']) ? sanitize_text_field((string) $decoded['StrRetStatus']) : '';
         $error_code = $success ? '' : (is_scalar($value) ? sanitize_text_field((string) $value) : 'provider_rejected');
         $meta = array(
