@@ -213,8 +213,20 @@ final class ORIA_Admin
         $preferences = is_array($preferences) ? $preferences : array();
         $fields = ORIA_Settings::form_fields(true);
         $field_labels = array();
+        $field_options = array();
         foreach ($fields as $field) {
-            if (!empty($field['key'])) { $field_labels[$field['key']] = isset($field['label']) ? $field['label'] : $field['key']; }
+            if (empty($field['key'])) { continue; }
+            $field_key = sanitize_key($field['key']);
+            $field_labels[$field_key] = isset($field['label']) ? $field['label'] : $field_key;
+            $field_options[$field_key] = array();
+            if (isset($field['options']) && is_array($field['options'])) {
+                foreach ($field['options'] as $raw_option) {
+                    $parts = explode('|', (string) $raw_option, 3);
+                    $option_label = isset($parts[0]) ? trim($parts[0]) : '';
+                    $option_value = isset($parts[1]) && trim($parts[1]) !== '' ? trim($parts[1]) : $option_label;
+                    if ($option_value !== '') { $field_options[$field_key][$option_value] = $option_label; }
+                }
+            }
         }
 
         $media_table = ORIA_Database::table('media');
@@ -251,11 +263,10 @@ final class ORIA_Admin
         self::detail_item('نوع پروژه', $project_type_label);
         foreach ($form_data as $key => $value) {
             $label = isset($field_labels[$key]) ? $field_labels[$key] : $key;
-            if (is_array($value)) { $value = implode('، ', array_map('sanitize_text_field', $value)); }
-            self::detail_item($label, is_scalar($value) ? (string) $value : '');
+            self::detail_item($label, self::display_field_value($key, $value, $field_options));
         }
         foreach ($preferences as $key => $value) {
-            self::detail_item(self::preference_label($key), $value);
+            self::detail_item(self::preference_label($key), self::display_field_value($key, $value, $field_options));
         }
         self::detail_item('رضایت پردازش هوش مصنوعی', $row->ai_processing_consent ? 'داده شده' : 'داده نشده');
         self::detail_item('امتیاز اولویت پیگیری (داخلی)', (int) $row->lead_score . ' از ۱۰۰ — ' . ORIA_Lead_Scoring::label($row->lead_score));
@@ -520,6 +531,41 @@ final class ORIA_Admin
             echo '<a class="' . esc_attr($class) . '" href="' . esc_url($url) . '">' . esc_html($number) . '</a>';
         }
         echo '</div>';
+    }
+
+    private static function display_field_value($key, $value, array $field_options)
+    {
+        $key = sanitize_key((string) $key);
+        $options = isset($field_options[$key]) && is_array($field_options[$key]) ? $field_options[$key] : array();
+        if (is_array($value)) {
+            $display = array();
+            foreach ($value as $item) {
+                if (!is_scalar($item)) { continue; }
+                $item = sanitize_text_field((string) $item);
+                $display[] = isset($options[$item]) ? $options[$item] : $item;
+            }
+            return empty($display) ? '—' : implode('، ', $display);
+        }
+        if (!is_scalar($value) || (string) $value === '') { return '—'; }
+        $value = sanitize_text_field((string) $value);
+        if (isset($options[$value])) { return $options[$value]; }
+
+        $known_values = array(
+            'preferred_style' => array(
+                'modern_minimal' => 'مدرن و مینیمال',
+                'warm_natural' => 'گرم و طبیعی',
+                'industrial' => 'صنعتی و معاصر',
+                'classic' => 'کلاسیک و لوکس',
+                'functional' => 'ساده و کاربردی',
+            ),
+            'office_work_style' => array(
+                'open_plan' => 'فضای باز و تیمی',
+                'private_offices' => 'اتاق‌های مستقل',
+                'hybrid' => 'ترکیبی',
+            ),
+        );
+        if (isset($known_values[$key][$value])) { return $known_values[$key][$value]; }
+        return $value;
     }
 
     private static function detail_item($label, $value)
