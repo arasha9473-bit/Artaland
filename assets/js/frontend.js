@@ -688,13 +688,21 @@
             if (!currentRequestId || !currentRequestToken) { return; }
             var state = root.querySelector('[data-analysis-state]');
             var checkButton = root.querySelector('[data-check-report]');
-            if (manual) { checkButton.disabled = true; checkButton.textContent = 'در حال دریافت گزارش...'; }
+            if (manual) {
+                reportPollAttempts = 0;
+                checkButton.disabled = true;
+                checkButton.textContent = 'در حال دریافت گزارش...';
+            }
             request('requests/' + currentRequestId + '/report', {
                 headers: { 'X-ORIA-Request-Token': currentRequestToken }
             }).then(function (data) {
                 if (data.report && typeof data.report === 'object') {
                     updateAnalysisProgress('completed');
                     stopReportPolling();
+                    var progressPanel = root.querySelector('[data-analysis-progress]');
+                    var waitNote = root.querySelector('[data-analysis-wait-note]');
+                    if (progressPanel) { progressPanel.hidden = true; }
+                    if (waitNote) { waitNote.hidden = true; }
                     renderCustomerReport(data.report);
                     checkButton.hidden = true;
                     return;
