@@ -4,30 +4,29 @@ Standalone WordPress plugin for office renovation lead capture, customer managem
 
 ## Current release
 
-**0.8.0 — Customer/admin visual refresh, simplified request status, SMS pattern examples, and provider diagnostics**
+**0.9.0 — Property-specific renovation wizard, visual choices, configurable field sections, and GapGPT Vision integration**
 
 ### Included
 - Standalone WordPress plugin bootstrap and versioned custom tables.
 - Admin dashboard with separate Customers, Requests, and SMS Logs pages.
-- Configurable project fields: add, edit, enable/disable, delete, and reorder.
+- Configurable form fields by section (contact, property, needs, preferences, extra notes) and property scope (office, administrative building, residential apartment): add, edit, enable/disable, delete, and reorder.
+- Visual choice fields with image cards; option rows support label|value|image_url.
+- A five-step customer wizard for office/workplace, administrative buildings, and residential apartments, with property-specific architecture questions and inline supplementary notes.
 - Settings for general behavior, MelliPayamak, AI providers, and privacy.
 - MelliPayamak REST adapter for approved pattern messages only.
 - OTP send and verify routes with hashed OTPs, challenge tokens, one-time verification tokens, expiry, attempt limits, and basic rate limiting.
 - Persian RTL multi-step frontend via shortcode `[office_renovation_assistant]`.
 - Three-color theme (gold, black, royal green) with admin color controls.
 - Request creation requires a verified mobile token, privacy consent, and 1–3 valid initial project images.
-- Customers can add up to three supplemental images later from their private tracking page (six images total per request); each additional upload batch accepts up to three images.
+- Customers attach up to three initial project images inside the final wizard step; the current customer-facing flow does not show a separate supplemental-upload panel after submission.
 - Private image storage with admin-only viewing and EXIF stripping when GD is available.
 - Request detail screen with private image previews, request status, analysis report, and activity history.
 - Search and pagination for customer and request admin tables.
-- Consent-gated vision analysis using Groq Qwen 3.8 27B or Gemini 3.5 Flash-Lite.
+- Consent-gated vision analysis through GapGPT's OpenAI-compatible Chat Completions API (default model gpt-4o-mini), with optional legacy Groq/Gemini providers.
 - Background analysis queue, bounded retry for temporary provider/network errors, run history, and manual rerun from the request detail page.
 - Validated Persian Mixed report with visual observations, strengths, opportunities, recommendations, style direction, next steps, and site-visit questions.
-- Secure customer report endpoint protected by a unique, unguessable per-request token; customer can check status and print/save the report as PDF.
-- Personal customer tracking link that can be copied/shared and reopened later to restore request progress and the Mixed report without re-entering contact or project details.
-- Customer-facing request timeline showing submitted, contacted, site-visit, and proposal stages.
-- Secure customer follow-up form for sending a message (up to 1,200 characters) or choosing a preferred callback window; submissions are rate-limited and appear in the request activity history.
-- Supplemental customer images are stored privately, labeled in the admin request detail, rate-limited, and deliberately excluded from all AI analysis runs; they are for human review by the Artaland team.
+- Secure customer report endpoint protected by a unique, unguessable per-request token; customer receives the Mixed assessment in the same submission flow and can print/save it as PDF.
+- The customer-facing success screen is focused on request confirmation and the AI assessment; it omits separate status, callback/follow-up, and supplemental image panels.
 - Internal-only lead-priority score (never returned to customers) based on declared project size, budget range, renovation scope, preferred timing, and form completeness.
 - Customer and request records are created transactionally.
 - Optional pattern notification to customer after successful request registration.
@@ -53,8 +52,8 @@ Add the shortcode `[office_renovation_assistant]` to the page where customers sh
 در تب «پیامک و تأیید موبایل» نمونه‌های زیر نمایش داده می‌شوند. آن‌ها را به‌عنوان الگوی اولیه در پنل ملی پیامک ثبت و پس از تأیید، Body ID همان پترن را در افزونه وارد کنید. متن‌ها باید با قواعد جاری پنل و خط خدماتی شما تطبیق داده شوند:
 
 - **OTP:** `کد تأیید آرتالند: {{code}}` — یک متغیر کد.
-- **پیام مشتری:** `مشتری گرامی {{name}}، درخواست بازسازی دفتر شما با شماره {{request_id}} در آرتالند ثبت شد.` — متغیرها به‌ترتیب `{{name}}` و `{{request_id}}`.
-- **اعلان مدیر:** `درخواست جدید آرتالند؛ نام: {{name}}؛ موبایل: {{phone}}؛ شماره درخواست: {{request_id}}؛ شهر: {{city}}.` — متغیرها به‌ترتیب `{{name}}`، `{{phone}}`، `{{request_id}}` و `{{city}}`.
+- **پیام مشتری:** مشتری گرامی {0}، درخواست بازسازی شما با شماره {1} در آرتالند ثبت شد. کارشناسان ما برای ادامه مراحل با شما در ارتباط خواهند بود. — متغیر {0} نام مشتری و {1} شماره درخواست است.
+- **اعلان مدیر:** درخواست جدید از آرتالند؛ نام: {0}؛ موبایل: {1}؛ شماره درخواست: {2}. برای مشاهده جزئیات وارد پیشخوان شوید. — متغیرهای {0} نام مشتری، {1} موبایل و {2} شماره درخواست هستند.
 
 ## MelliPayamak pattern configuration
 
@@ -64,6 +63,8 @@ Open Settings → SMS / OTP and configure:
 - Approved customer request-confirmation pattern Body ID and variable order.
 - Approved manager-notification pattern Body ID, manager phone numbers, and variable order.
 - The variable separator accepted by the approved patterns.
+
+در متن پترن پنل ملی پیامک از متغیرهای ترتیبی {0}، {1} و {2} استفاده کنید. در فیلد «ترتیب متغیرها» در افزونه، نگاشت داخلی {{name}};{{request_id}} و {{name}};{{phone}};{{request_id}} باقی می‌ماند؛ این فیلد فقط ترتیب مقادیری را مشخص می‌کند که افزونه به Body ID می‌فرستد.
 
 The plugin uses:
 https://rest.payamak-panel.com/api/SendSMS/BaseServiceNumber
@@ -94,6 +95,12 @@ Credentials may be defined in wp-config.php to avoid storing them in the WordPre
 
 Constants override credentials entered in the settings screen.
 
+## GapGPT AI setup
+
+The default AI provider is GapGPT. Set the GapGPT API key in Settings → AI, keep the model on gpt-4o-mini (or choose a model enabled for image input in your GapGPT account), and save. The plugin sends requests to https://api.gapgpt.app/v1/chat/completions with Authorization: Bearer, using OpenAI-compatible text and base64 image parts. The API key is server-side only; it is never localized to the browser. You may alternatively define ORIA_GAPGPT_API_KEY in wp-config.php.
+
+Saving settings does not prove API access or account credit. A 401/403 can still indicate an invalid or restricted key, insufficient API wallet balance, model access restrictions, or an account limitation. Check the key and API wallet in GapGPT, and confirm the selected model supports image input. Never share your full API key in error reports.
+
 ## Public REST API
 
 All routes use the namespace /wp-json/oria/v1/.
@@ -102,7 +109,7 @@ All routes use the namespace /wp-json/oria/v1/.
 
 GET /form-config
 
-Returns enabled form fields, field types, required flags, and select options.
+Returns enabled form fields, field types, sections, property-type scope, required flags, and select/image options.
 
 ### Send OTP
 
@@ -144,6 +151,7 @@ Example JSON fields:
       "verification_token": "the-one-time-verification-token",
       "company_name": "نام شرکت",
       "job_title": "مدیر اداری",
+      "project_type": "office",
       "form_data": {
         "city": "تهران",
         "area_sqm": 180,
@@ -160,7 +168,7 @@ Example JSON fields:
       "ai_processing_consent": false
     }
 
-The server validates every enabled form field and every uploaded image. Allowed images are JPG, PNG, and WEBP, maximum 8 MB each. Images are stored under the WordPress uploads directory in `.oria-private`, with access controlled through the WordPress admin endpoint. Apache/IIS deny files are written automatically. For Nginx, explicitly deny direct requests to `/wp-content/uploads/.oria-private/` in the site configuration; the plugin's authenticated admin image endpoint remains available. The mobile verification token is consumed atomically with request/customer creation. The request endpoint sends configured customer and manager pattern notifications after the database transaction commits. SMS delivery failure does not delete a successfully saved request.
+Include project_type as office, administrative_building, or residential_apartment. The server validates enabled fields for the selected project type and every uploaded image. Allowed images are JPG, PNG, and WEBP, maximum 8 MB each. Images are stored under the WordPress uploads directory in `.oria-private`, with access controlled through the WordPress admin endpoint. Apache/IIS deny files are written automatically. For Nginx, explicitly deny direct requests to `/wp-content/uploads/.oria-private/` in the site configuration; the plugin's authenticated admin image endpoint remains available. The mobile verification token is consumed atomically with request/customer creation. The request endpoint sends configured customer and manager pattern notifications after the database transaction commits. SMS delivery failure does not delete a successfully saved request.
 
 ### Read request status
 
