@@ -29,6 +29,7 @@ final class ORIA_Contact_Settings
     {
         add_action('admin_menu', array(__CLASS__, 'register_page'));
         add_action('admin_post_oria_save_contact_box', array(__CLASS__, 'save'));
+        add_action('wp_footer', array(__CLASS__, 'render_public_box'), 30);
     }
 
     public static function register_page()
@@ -118,6 +119,8 @@ final class ORIA_Contact_Settings
     {
         $settings = self::get_settings();
         if (empty($settings['enabled'])) { return; }
+        global $post;
+        if (!$post || !has_shortcode((string) $post->post_content, 'office_renovation_assistant')) { return; }
         $methods = array();
         if ($settings['phone'] !== '') {
             $methods[] = array('label' => 'تماس تلفنی با مشاور', 'url' => 'tel:' . $settings['phone'], 'class' => 'phone');
@@ -133,6 +136,7 @@ final class ORIA_Contact_Settings
         }
         if (empty($methods)) { return; }
         ?>
+        <div class="oria-report-contact-template" hidden>
         <section class="oria-report-contact-box" aria-label="ارتباط با مشاور آرتالند">
             <div class="oria-report-contact-copy">
                 <span class="oria-report-contact-kicker">ARTALAND CONSULTATION</span>
@@ -147,6 +151,26 @@ final class ORIA_Contact_Settings
                 <?php endforeach; ?>
             </div>
         </section>
+        </div>
+        <script>
+        (function () {
+            function attachArtalandContactBox() {
+                var template = document.querySelector('.oria-report-contact-template');
+                if (!template) { return; }
+                document.querySelectorAll('[data-customer-report]').forEach(function (report) {
+                    if (report.querySelector('.oria-report-contact-box')) { return; }
+                    var source = template.querySelector('.oria-report-contact-box');
+                    if (source) { report.appendChild(source.cloneNode(true)); }
+                });
+                template.remove();
+            }
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', attachArtalandContactBox);
+            } else {
+                attachArtalandContactBox();
+            }
+        })();
+        </script>
         <?php
     }
 }
