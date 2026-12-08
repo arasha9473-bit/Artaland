@@ -156,7 +156,13 @@ final class ORIA_Analysis_Engine
                 return;
             }
             self::mark_request_failed($request_id);
-            self::add_event($request_id, 'analysis_failed', array('reason' => $error_code));
+            $error_data = $result->get_error_data();
+            self::add_event($request_id, 'analysis_failed', array(
+                'reason' => $error_code,
+                'provider' => is_array($error_data) && isset($error_data['provider']) ? $error_data['provider'] : $provider,
+                'provider_code' => is_array($error_data) && isset($error_data['provider_code']) ? $error_data['provider_code'] : '',
+                'provider_message' => is_array($error_data) && isset($error_data['provider_message']) ? $error_data['provider_message'] : '',
+            ));
             delete_transient($lock);
             return;
         }
@@ -304,7 +310,7 @@ final class ORIA_Analysis_Engine
         $status = (int) wp_remote_retrieve_response_code($response);
         $body = json_decode((string) wp_remote_retrieve_body($response), true);
         if ($status < 200 || $status >= 300) {
-            return new WP_Error('oria_ai_http_' . $status, 'سرویس تحلیل پاسخ موفق نداد.');
+            return self::provider_http_error('groq', $status, $body);
         }
 
         $text = isset($body['choices'][0]['message']['content']) ? $body['choices'][0]['message']['content'] : '';
@@ -349,7 +355,7 @@ final class ORIA_Analysis_Engine
         $status = (int) wp_remote_retrieve_response_code($response);
         $body = json_decode((string) wp_remote_retrieve_body($response), true);
         if ($status < 200 || $status >= 300) {
-            return new WP_Error('oria_ai_http_' . $status, 'سرویس تحلیل پاسخ موفق نداد.');
+            return self::provider_http_error('gemini', $status, $body);
         }
 
         $parts = isset($body['candidates'][0]['content']['parts']) && is_array($body['candidates'][0]['content']['parts'])
@@ -357,6 +363,32 @@ final class ORIA_Analysis_Engine
         $texts = array();
         foreach ($parts as $part) { if (isset($part['text']) && is_string($part['text'])) { $texts[] = $part['text']; } }
         return self::decode_json_text(implode("\n", $texts));
+    }
+
+    private static function provider_http_error($provider, $status, $body)
+    {
+        $provider_code = '';
+        $message = '';
+        if (is_array($body) && isset($body['error']) && is_array($body['error'])) {
+            $error = $body['error'];
+            $provider_code = isset($error['code']) ? (string) $error['code'] : (isset($error['status']) ? (string) $error['status'] : '');
+            $message = isset($error['message']) ? (string) $error['message'] : '';
+            if ($provider_code === '' && isset($error['details'][0]['reason'])) {
+                $provider_code = (string) $error['details'][0]['reason'];
+            }
+        }
+        $provider_code = sanitize_key($provider_code);
+        $message = sanitize_text_field($message);
+        $message = preg_replace('/(?:gsk_|AIza)[A-Za-z0-9_\-]+/', '[کلید مخفی]', $message);
+        $message = substr($message, 0, 220);
+        $safe_code = 'oria_ai_http_' . absint($status);
+        if ($provider_code !== '') { $safe_code .= '_' . substr($provider_code, 0, 32); }
+        return new WP_Error($safe_code, 'سرویس ' . ($provider === 'gemini' ? 'Gemini' : 'Groq') . ' خطای HTTP ' . absint($status) . ' برگرداند.', array(
+            'provider' => sanitize_key($provider),
+            'http_status' => absint($status),
+            'provider_code' => $provider_code,
+            'provider_message' => $message,
+        ));
     }
 
     private static function decode_json_text($text)
