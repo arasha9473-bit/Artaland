@@ -237,6 +237,7 @@ final class ORIA_Settings
             'sms' => 'پیامک و تأیید موبایل',
             'ai' => 'هوش مصنوعی',
             'privacy' => 'حریم خصوصی',
+            'guide' => 'راهنمای راه‌اندازی',
         );
 
         $active = isset($_GET['tab']) ? sanitize_key(wp_unslash($_GET['tab'])) : 'general';
@@ -276,6 +277,8 @@ final class ORIA_Settings
 
         if ($active === 'fields') {
             self::render_fields_tab();
+        } elseif ($active === 'guide') {
+            self::render_guide_tab();
         } else {
             self::render_settings_tab($active);
         }
@@ -308,7 +311,8 @@ final class ORIA_Settings
             echo '</tbody></table>';
             echo '<p class="description">پیش‌فرض تم: طلایی، مشکی و سبز رویال. رنگ‌ها در فرم سمت سایت و اجزای هویتی افزونه استفاده می‌شوند.</p>';
         } elseif ($tab === 'sms') {
-            echo '<h2>ملی پیامک — ارسال فقط با الگو (Pattern)</h2>';
+            echo '<div class="notice notice-info inline"><p><strong>مراحل:</strong> اطلاعات وب‌سرویس را وارد کنید، پترن OTP تأییدشده و Body ID را ثبت کنید، ذخیره کنید، پیام آزمایشی بفرستید و سپس درگاه را فعال کنید.</p></div>';
+            echo '<h2>ملی پیامک — فقط پترن تأییدشده</h2>';
             echo '<p class="description">تمام پیام‌ها از الگوی تأییدشده و خط خدماتی اشتراکی ارسال می‌شوند. پیامک عادی و تبلیغاتی در این افزونه پیاده‌سازی نشده است.</p>';
             echo '<table class="form-table"><tbody>';
             echo '<tr><th scope="row">فعال‌سازی درگاه</th><td><label><input type="checkbox" name="sms_enabled" value="1" ' . checked(1, $s['sms_enabled'], false) . '> ارسال پترن فعال باشد</label></td></tr>';
@@ -317,20 +321,20 @@ final class ORIA_Settings
             echo '<tr><th scope="row"><label for="sms_pattern_separator">جداکننده متغیرهای پترن</label></th><td><select id="sms_pattern_separator" name="sms_pattern_separator"><option value="|" ' . selected('|', $s['sms_pattern_separator'], false) . '>|</option><option value=";" ' . selected(';', $s['sms_pattern_separator'], false) . '>;</option><option value="," ' . selected(',', $s['sms_pattern_separator'], false) . '>,</option><option value="،" ' . selected('،', $s['sms_pattern_separator'], false) . '>،</option></select><p class="description">با ترتیب متغیرهای پترن تأییدشده در پنل ملی پیامک یکسان باشد.</p></td></tr>';
             echo '</tbody></table>';
 
-            echo '<h3>۱. کد تأیید موبایل مشتری</h3><table class="form-table"><tbody>';
+            echo '<h3>۱. کد تأیید موبایل مشتری (ضروری)</h3><p class="description">در پنل ملی پیامک یک پترن خدماتی بسازید که دقیقاً یک جای‌نگهدار برای کد یک‌بارمصرف داشته باشد. پس از تأیید پترن، شناسه عددی Body ID را وارد کنید. کد شش‌رقمی توسط افزونه جای‌گذاری می‌شود.</p><table class="form-table"><tbody>';
             echo '<tr><th scope="row"><label for="sms_otp_body_id">شناسه پترن OTP</label></th><td><input type="number" min="1" id="sms_otp_body_id" name="sms_otp_body_id" value="' . esc_attr($s['sms_otp_body_id']) . '"><p class="description">پترن باید یک متغیر برای کد شش‌رقمی داشته باشد.</p></td></tr>';
             echo '<tr><th scope="row">اعتبار کد</th><td><input type="number" min="1" max="15" name="otp_ttl_minutes" value="' . esc_attr($s['otp_ttl_minutes']) . '"> دقیقه</td></tr>';
             echo '<tr><th scope="row">فاصله ارسال مجدد</th><td><input type="number" min="30" max="600" name="otp_resend_seconds" value="' . esc_attr($s['otp_resend_seconds']) . '"> ثانیه</td></tr>';
             echo '<tr><th scope="row">حداکثر تلاش تأیید</th><td><input type="number" min="3" max="10" name="otp_max_attempts" value="' . esc_attr($s['otp_max_attempts']) . '"></td></tr>';
             echo '</tbody></table>';
 
-            echo '<h3>۲. اطلاع‌رسانی ثبت درخواست به مشتری</h3><table class="form-table"><tbody>';
+            echo '<h3>۲. پیام ثبت موفق درخواست به مشتری (اختیاری)</h3><p class="description">ترتیب متغیرهای واردشده باید دقیقاً با ترتیب جای‌نگهدارهای پترن تأییدشده در پنل یکسان باشد.</p><table class="form-table"><tbody>';
             echo '<tr><th scope="row">فعال‌سازی</th><td><label><input type="checkbox" name="sms_customer_request_enabled" value="1" ' . checked(1, $s['sms_customer_request_enabled'], false) . '> پس از ثبت موفق درخواست، پیام پترنی به مشتری ارسال شود</label></td></tr>';
             echo '<tr><th scope="row"><label for="sms_customer_request_body_id">شناسه پترن مشتری</label></th><td><input type="number" min="1" id="sms_customer_request_body_id" name="sms_customer_request_body_id" value="' . esc_attr($s['sms_customer_request_body_id']) . '"></td></tr>';
             echo '<tr><th scope="row"><label for="sms_customer_request_values">ترتیب متغیرهای پترن</label></th><td><input class="large-text" id="sms_customer_request_values" name="sms_customer_request_values" value="' . esc_attr($s['sms_customer_request_values']) . '"><p class="description">نمونه: {{name}}|{{request_id}}|{{city}} — فقط متغیرهای پشتیبانی‌شده استفاده شوند.</p></td></tr>';
             echo '</tbody></table>';
 
-            echo '<h3>۳. اعلان درخواست جدید به مدیر</h3><table class="form-table"><tbody>';
+            echo '<h3>۳. اعلان درخواست جدید به مدیر (اختیاری)</h3><p class="description">برای هر شماره مدیر یک پیام جداگانه ارسال می‌شود؛ شماره‌ها را در خط‌های جداگانه وارد کنید.</p><table class="form-table"><tbody>';
             echo '<tr><th scope="row">فعال‌سازی</th><td><label><input type="checkbox" name="sms_admin_new_request_enabled" value="1" ' . checked(1, $s['sms_admin_new_request_enabled'], false) . '> برای هر درخواست جدید به مدیران پیام پترنی ارسال شود</label></td></tr>';
             echo '<tr><th scope="row"><label for="sms_admin_phones">شماره موبایل مدیران</label></th><td><textarea class="large-text" rows="3" id="sms_admin_phones" name="sms_admin_phones">' . esc_textarea($s['sms_admin_phones']) . '</textarea><p class="description">شماره‌ها را با ویرگول یا در خط‌های جدا وارد کنید.</p></td></tr>';
             echo '<tr><th scope="row"><label for="sms_admin_new_request_body_id">شناسه پترن مدیر</label></th><td><input type="number" min="1" id="sms_admin_new_request_body_id" name="sms_admin_new_request_body_id" value="' . esc_attr($s['sms_admin_new_request_body_id']) . '"></td></tr>';
@@ -351,7 +355,8 @@ final class ORIA_Settings
             echo '<tr><th scope="row">تلاش مجدد خودکار</th><td><input type="number" min="0" max="2" name="ai_retry_limit" value="' . esc_attr($s['ai_retry_limit']) . '"> بار برای خطاهای موقت شبکه یا محدودیت سرویس</td></tr>';
             echo '<tr><th scope="row">مهلت پاسخ API</th><td><input type="number" min="30" max="120" name="ai_timeout_seconds" value="' . esc_attr($s['ai_timeout_seconds']) . '"> ثانیه</td></tr>';
             echo '</tbody></table>';
-            echo '<p class="description"><strong>مهم:</strong> در پلن رایگان Gemini، محتوا ممکن است برای بهبود سرویس استفاده شود؛ تصاویر محرمانه اداری را فقط پس از بررسی شرایط سرویس و رضایت آگاهانه ارسال کنید.</p>';
+            echo '<div class="notice notice-info inline"><p><strong>دریافت کلید Groq:</strong> وارد <a href="https://console.groq.com/" target="_blank" rel="noopener noreferrer">کنسول Groq</a> شوید، حساب بسازید یا وارد شوید، بخش API Keys را باز کنید، کلید جدید بسازید و آن را در فیلد Groq وارد کنید.</p><p><strong>دریافت کلید Gemini:</strong> وارد <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio – API keys</a> شوید، با حساب Google وارد شوید، Create API key را بزنید و کلید را در فیلد Gemini وارد کنید.</p></div>';
+            echo '<p class="description"><strong>پس از ورود کلید:</strong> سرویس اصلی را انتخاب و تنظیمات را ذخیره کنید. این صفحه تست هزینه‌دار API انجام نمی‌دهد؛ نخستین تحلیل واقعی بعد از ثبت درخواست و رضایت مستقل مشتری اجرا می‌شود. کلید را محرمانه نگه دارید. در پلن رایگان Gemini ممکن است محتوا برای بهبود سرویس استفاده شود؛ پیش از ارسال تصاویر حساس شرایط جاری ارائه‌دهنده را بررسی کنید.</p>';
         } elseif ($tab === 'privacy') {
             echo '<h2>نگهداری و حریم خصوصی</h2><p class="description">این مقادیر پیش‌فرض عملیاتی هستند و پیش از انتشار عمومی باید با سیاست حقوقی شرکت هماهنگ شوند.</p>';
             echo '<table class="form-table"><tbody>';
@@ -366,6 +371,22 @@ final class ORIA_Settings
         if ($tab === 'sms') {
             self::render_sms_test_form();
         }
+    }
+
+    private static function render_guide_tab()
+    {
+        echo '<h2>راهنمای شروع سریع افزونه آرتالند</h2>';
+        echo '<p>برای راه‌اندازی اولیه، مراحل زیر را به‌ترتیب انجام دهید؛ نیازی به کدنویسی ندارید.</p>';
+        echo '<ol>';
+        echo '<li><strong>ساخت صفحه فرم:</strong> در پیشخوان به «برگه‌ها ← افزودن برگه» بروید، عنوانی مانند «درخواست بازسازی دفتر» بگذارید و کد کوتاه <code>[office_renovation_assistant]</code> را در بلوک «کد کوتاه / Shortcode» قرار دهید؛ سپس برگه را منتشر کنید.</li>';
+        echo '<li><strong>اتصال پیامک:</strong> در «Office Renovation AI ← تنظیمات ← پیامک و تأیید موبایل» نام کاربری و رمز وب‌سرویس ملی پیامک را وارد کنید. در پنل ملی پیامک پترن خدماتی OTP بسازید و پس از تأیید، Body ID را ثبت کنید. تنظیمات را ذخیره و از بخش آزمایش به شماره خودتان پیام بفرستید. بعد از موفقیت، درگاه را فعال کنید.</li>';
+        echo '<li><strong>اتصال هوش مصنوعی:</strong> در تب هوش مصنوعی یکی از سرویس‌ها را انتخاب کنید. برای Groq از <a href="https://console.groq.com/" target="_blank" rel="noopener noreferrer">console.groq.com</a> حساب بسازید و از API Keys کلید بگیرید؛ برای Gemini از <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a> کلید بسازید. کلید را در فیلد متناظر وارد و ذخیره کنید.</li>';
+        echo '<li><strong>آماده‌سازی فرم:</strong> در تب فیلدهای فرم پرسش‌های پروژه را تنظیم کنید؛ در تب عمومی پذیرش درخواست را فعال و رنگ‌ها را بررسی کنید.</li>';
+        echo '<li><strong>آزمایش از دید مشتری:</strong> صفحه منتشرشده را باز کنید، با شماره خودتان OTP بگیرید، یک درخواست آزمایشی با تصاویر غیرمحرمانه ثبت کنید و لینک پیگیری را باز کنید. برای تحلیل AI باید رضایت مستقل آن انتخاب شده باشد.</li>';
+        echo '<li><strong>مدیریت درخواست‌ها:</strong> از منوی «Office Renovation AI ← درخواست‌ها» پرونده را باز کنید، گزارش تحلیل را ببینید و وضعیت را به‌روزرسانی کنید. برای بررسی خطاهای ارسال، «گزارش پیامک‌ها» را باز کنید.</li>';
+        echo '</ol>';
+        echo '<h3>چک‌لیست قبل از انتشار</h3><ul><li>فرم روی موبایل و دسکتاپ آزمایش شده باشد.</li><li>پترن OTP واقعاً به گوشی برسد و شناسه آن درست باشد.</li><li>کلید API و سرویس انتخابی با هم تطابق داشته باشند.</li><li>رضایت حریم خصوصی و رضایت مستقل تحلیل AI برای مشتری روشن باشد.</li><li>WP-Cron فعال باشد؛ برای سایت کم‌ترافیک Cron واقعی سرور تنظیم شود.</li></ul>';
+        echo '<p><strong>توجه:</strong> ذخیره کلید یا موفقیت بررسی syntax، اعتبار عملی API را ثابت نمی‌کند. نخستین تحلیل را با یک درخواست کنترل‌شده بررسی کنید. افزونه تصویر «بعد از بازسازی» تولید نمی‌کند؛ گزارش آن ارزیابی اولیه است.</p>';
     }
 
     private static function render_sms_test_form()
