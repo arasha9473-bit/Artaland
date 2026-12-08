@@ -312,6 +312,8 @@ final class ORIA_Settings
             echo '<p class="description">پیش‌فرض تم: طلایی، مشکی و سبز رویال. رنگ‌ها در فرم سمت سایت و اجزای هویتی افزونه استفاده می‌شوند.</p>';
         } elseif ($tab === 'sms') {
             echo '<div class="notice notice-info inline"><p><strong>مراحل:</strong> اطلاعات وب‌سرویس را وارد کنید، پترن OTP تأییدشده و Body ID را ثبت کنید، ذخیره کنید، پیام آزمایشی بفرستید و سپس درگاه را فعال کنید.</p></div>';
+            $sms_ready = (ORIA_Settings::secret('sms_username') !== '' && ORIA_Settings::secret('sms_password') !== '' && absint($s['sms_otp_body_id']) > 0);
+            echo '<div class="notice ' . ($sms_ready ? 'notice-success' : 'notice-warning') . ' inline"><p><strong>وضعیت راه‌اندازی:</strong> ' . ($sms_ready ? 'اطلاعات اتصال و شناسه پترن OTP وارد شده‌اند؛ ارسال آزمایشی را انجام دهید.' : 'هنوز کامل نیست؛ نام کاربری، رمز وب‌سرویس و شناسه پترن OTP را تکمیل کنید.') . '</p><p>نام کاربری: ' . (ORIA_Settings::secret('sms_username') !== '' ? 'ثبت شده' : 'ثبت نشده') . ' | رمز وب‌سرویس: ' . (ORIA_Settings::secret('sms_password') !== '' ? 'ثبت شده' : 'ثبت نشده') . ' | Body ID کد تأیید: ' . (absint($s['sms_otp_body_id']) ? 'ثبت شده' : 'ثبت نشده') . '</p></div>';
             echo '<h2>ملی پیامک — فقط پترن تأییدشده</h2>';
             echo '<p class="description">تمام پیام‌ها از الگوی تأییدشده و خط خدماتی اشتراکی ارسال می‌شوند. پیامک عادی و تبلیغاتی در این افزونه پیاده‌سازی نشده است.</p>';
             echo '<table class="form-table"><tbody>';
