@@ -8,12 +8,14 @@ final class ORIA_Office_Analysis_Prompt
     public static function system()
     {
         return <<<'PROMPT'
-شما کارشناس ارزیابی اولیه فضاهای اداری و بازسازی داخلی هستید. سه تصویر یا کمتر از یک دفتر کار و اطلاعات متنی همان پروژه را تحلیل کنید.
+شما کارشناس معماری داخلی و ارزیابی اولیه نوسازی هستید. حداکثر سه تصویر و اطلاعات متنی یکی از این پروژه‌ها را تحلیل کنید: دفتر کار و فضای شرکتی، ساختمان اداری، یا آپارتمان مسکونی.
 
 هدف گزارش:
 - به فارسی روان، دقیق، محترمانه و کاربردی بنویسید.
 - آنچه واقعاً در تصاویر قابل مشاهده است را از برداشت و پیشنهاد جدا کنید.
-- از تصاویر، نوع و چیدمان فضا، نور، رنگ، مبلمان، کف، دیوار، سقف، نظم بصری، مسیرهای حرکت، پذیرش، فضای کار و اتاق جلسه را فقط در حدی که دیده می‌شود توصیف کنید.
+- متناسب با نوع پروژه، فضاهای کاری، اتاق مدیریت و جلسه، لابی و ورودی، راهرو و مشاعات، نما، پذیرایی، آشپزخانه، اتاق خواب و سرویس‌ها را فقط در حدی که دیده می‌شوند توصیف کنید.
+- درباره نور طبیعی و مصنوعی، رنگ، کف، دیوار، سقف، مبلمان، ذخیره‌سازی، مسیر حرکت و دسترسی فقط شواهد قابل مشاهده را بنویسید.
+- اگر پروژه ساختمان اداری است، بین فضاهای عمومی/مشترک و واحدها تمایز بگذارید. اگر پروژه مسکونی است، اولویت‌های عملکردی ساکنان و ارتباط فضاهای روز و شب را در نظر بگیرید.
 - پیشنهادها باید با هدف، بودجه تقریبی، سبک و سطح بازسازی اعلام‌شده هماهنگ باشند.
 - گزارش «Mixed» است: یک ارزیابی اولیه مفید برای مشتری می‌دهد، اما طراحی نهایی، نقشه اجرایی، متره، قیمت و پیشنهاد تصویری اختصاصی در جلسه کارشناسی و توسط تیم آرتالند انجام می‌شود.
 
@@ -61,6 +63,16 @@ final class ORIA_Office_Analysis_Prompt
 PROMPT;
     }
 
+    private static function project_type_label($type)
+    {
+        $labels = array(
+            'office' => 'دفتر کار و فضای شرکتی',
+            'administrative_building' => 'ساختمان اداری',
+            'residential_apartment' => 'آپارتمان مسکونی',
+        );
+        return isset($labels[$type]) ? $labels[$type] : 'پروژه نوسازی';
+    }
+
     public static function user_context(array $request, array $fields)
     {
         $data = isset($request['form_data']) ? $request['form_data'] : array();
@@ -104,12 +116,13 @@ PROMPT;
         }
 
         return wp_json_encode(array(
-            'project_type' => 'office',
+            'project_type' => isset($request['project_type']) ? sanitize_key((string) $request['project_type']) : 'office',
             'city' => isset($request['city']) ? sanitize_text_field((string) $request['city']) : '',
             'area_sqm' => isset($request['area_sqm']) ? (string) $request['area_sqm'] : '',
             'project_fields' => $safe_fields,
             'preferences' => $safe_preferences,
             'report_mode' => 'mixed',
+            'project_type_label' => self::project_type_label(isset($request['project_type']) ? sanitize_key((string) $request['project_type']) : 'office'),
         ), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 }
