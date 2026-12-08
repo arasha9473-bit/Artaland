@@ -6,6 +6,37 @@ final class ORIA_Frontend
     public static function init()
     {
         add_shortcode('office_renovation_assistant', array(__CLASS__, 'render_shortcode'));
+        add_action('wp_enqueue_scripts', array(__CLASS__, 'maybe_enqueue_assets'), 20);
+    }
+
+    public static function maybe_enqueue_assets()
+    {
+        if (!is_singular()) { return; }
+        $post = get_queried_object();
+        if ($post instanceof WP_Post && has_shortcode((string) $post->post_content, 'office_renovation_assistant')) {
+            self::enqueue_assets();
+        }
+    }
+
+    private static function enqueue_assets()
+    {
+        if (wp_style_is('oria-frontend', 'enqueued') && wp_script_is('oria-frontend', 'enqueued')) {
+            return;
+        }
+
+        wp_enqueue_style('oria-frontend', ORIA_URL . 'assets/css/frontend.css', array(), ORIA_VERSION);
+        wp_enqueue_script('oria-frontend', ORIA_URL . 'assets/js/frontend.js', array(), ORIA_VERSION, true);
+        wp_localize_script('oria-frontend', 'ORIA_FRONTEND', array(
+            'restUrl' => esc_url_raw(rest_url('oria/v1/')),
+            'maxImages' => 3,
+            'maxFileBytes' => ORIA_Media_Storage::MAX_FILE_BYTES,
+            'texts' => array(
+                'loading' => 'در حال دریافت اطلاعات فرم...',
+                'networkError' => 'ارتباط با سرور برقرار نشد. دوباره تلاش کنید.',
+                'fileLimit' => 'حداکثر سه تصویر مجاز است.',
+                'fileSize' => 'حجم هر تصویر باید حداکثر ۸ مگابایت باشد.',
+            ),
+        ));
     }
 
     public static function render_shortcode($atts = array())
@@ -19,30 +50,15 @@ final class ORIA_Frontend
         $black = sanitize_hex_color($settings['theme_black']) ? $settings['theme_black'] : '#111714';
         $green = sanitize_hex_color($settings['theme_green']) ? $settings['theme_green'] : '#087A55';
 
-        wp_enqueue_style(
-            'oria-frontend',
-            ORIA_URL . 'assets/css/frontend.css',
-            array(),
-            ORIA_VERSION
-        );
-        wp_enqueue_script(
-            'oria-frontend',
-            ORIA_URL . 'assets/js/frontend.js',
-            array(),
-            ORIA_VERSION,
-            true
-        );
-        wp_localize_script('oria-frontend', 'ORIA_FRONTEND', array(
-            'restUrl' => esc_url_raw(rest_url('oria/v1/')),
-            'maxImages' => 3,
-            'maxFileBytes' => ORIA_Media_Storage::MAX_FILE_BYTES,
-            'texts' => array(
-                'loading' => 'در حال دریافت اطلاعات فرم...',
-                'networkError' => 'ارتباط با سرور برقرار نشد. دوباره تلاش کنید.',
-                'fileLimit' => 'حداکثر سه تصویر مجاز است.',
-                'fileSize' => 'حجم هر تصویر باید حداکثر ۸ مگابایت باشد.',
-            ),
-        ));
+        // Usually enqueued before wp_head. For builders that render shortcodes late,
+        // print the stylesheet at the shortcode location rather than leave it unstyled.
+        self::enqueue_assets();
+        $late_styles = '';
+        if (did_action('wp_head') && !wp_style_is('oria-frontend', 'done')) {
+            ob_start();
+            wp_print_styles(array('oria-frontend'));
+            $late_styles = ob_get_clean();
+        }
 
         ob_start();
         ?>
@@ -205,6 +221,6 @@ final class ORIA_Frontend
             </div>
         </div>
         <?php
-        return ob_get_clean();
+        return $late_styles . ob_get_clean();
     }
 }
