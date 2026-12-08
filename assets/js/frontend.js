@@ -20,7 +20,10 @@
     function request(path, options) {
         options = options || {};
         options.credentials = 'same-origin';
+        options.cache = 'no-store';
         options.headers = options.headers || {};
+        options.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate';
+        options.headers['Pragma'] = 'no-cache';
         return fetch(rest + path.replace(/^\//, ''), options).then(function (response) {
             return response.json().catch(function () { return {}; }).then(function (data) {
                 if (!response.ok) {
@@ -585,7 +588,7 @@
             request('requests/' + currentRequestId + '/report', {
                 headers: { 'X-ORIA-Request-Token': currentRequestToken }
             }).then(function (data) {
-                if (data.status === 'completed' && data.report) {
+                if (data.report && typeof data.report === 'object') {
                     stopReportPolling();
                     renderCustomerReport(data.report);
                     checkButton.hidden = true;
@@ -597,6 +600,15 @@
                     stopReportPolling();
                     return;
                 }
+                var analysisStatus = data.analysis_status || data.status || 'unknown';
+                if (analysisStatus === 'completed') {
+                    stopReportPolling();
+                    state.textContent = 'تحلیل در سمت سرور تکمیل شده است، اما گزارش از مسیر عمومی دریافت نشد. با دکمه زیر دوباره تلاش کنید یا لینک پیگیری را بعداً باز کنید.';
+                    checkButton.hidden = false;
+                    checkButton.disabled = false;
+                    checkButton.textContent = 'دریافت دوباره گزارش';
+                    return;
+                }
                 var labels = {
                     queued: 'تصاویر دریافت شد و در صف ارزیابی هوشمند قرار گرفت...',
                     retrying: 'سرویس تحلیل موقتاً مشغول است؛ تلاش مجدد برنامه‌ریزی شده است...',
@@ -605,13 +617,13 @@
                     awaiting_manual: 'درخواست ثبت شده و در انتظار بررسی کارشناسی است.',
                     awaiting_configuration: 'سرویس تحلیل هوشمند هنوز در سایت پیکربندی نشده است؛ درخواست شما با موفقیت ثبت شده است.'
                 };
-                state.textContent = labels[data.status] || 'درخواست ثبت شده؛ در حال دریافت نتیجه ارزیابی...';
-                if (data.status === 'failed' || data.status === 'awaiting_manual' || data.status === 'awaiting_configuration') {
+                state.textContent = labels[analysisStatus] || 'وضعیت تحلیل از سرور دریافت شد؛ در حال بررسی نتیجه...';
+                if (analysisStatus === 'failed' || analysisStatus === 'awaiting_manual' || analysisStatus === 'awaiting_configuration') {
                     stopReportPolling();
                     checkButton.hidden = false;
                     checkButton.disabled = false;
                     checkButton.textContent = 'بررسی دوباره گزارش';
-                } else if (reportPollAttempts < 12) {
+                } else if (reportPollAttempts < 18) {
                     reportPollAttempts += 1;
                     reportPollTimer = window.setTimeout(function () { checkAnalysisReport(false); }, 5000);
                 } else {
@@ -632,12 +644,23 @@
             });
         }
 
-        function rememberRequestInUrl() {
+        function updateTrackingLink() {
+            if (!currentRequestId || !currentRequestToken) { return; }
             var base = window.location.href.split('#')[0];
             var trackingUrl = base + '#oria-request=' + currentRequestId + '.' + currentRequestToken;
-            if (window.history && window.history.replaceState) {
+            var panel = root.querySelector('[data-tracking-panel]');
+            var field = root.querySelector('[data-tracking-url]');
+            var openLink = root.querySelector('[data-open-report]');
+            if (field) { field.value = trackingUrl; }
+            if (openLink) { openLink.href = trackingUrl; }
+            if (panel) { panel.hidden = false; }
+            if (window.history && window.history.replaceState && window.location.hash !== '#oria-request=' + currentRequestId + '.' + currentRequestToken) {
                 window.history.replaceState(null, document.title, trackingUrl);
             }
+        }
+
+        function rememberRequestInUrl() {
+            updateTrackingLink();
         }
 
         function restoreSavedRequest() {
@@ -648,7 +671,8 @@
             if (!currentRequestId) { return; }
             root.querySelector('[data-request-id]').textContent = '#' + currentRequestId;
             setStage('success');
-            root.querySelector('[data-analysis-state]').textContent = 'در حال دریافت گزارش ارزیابی پروژه...';
+            updateTrackingLink();
+            root.querySelector('[data-analysis-state]').textContent = 'در حال بررسی آخرین وضعیت گزارش شما...';
             reportPollAttempts = 0;
             checkAnalysisReport(false);
         }
@@ -656,6 +680,25 @@
         root.querySelector('[data-check-report]').addEventListener('click', function () {
             reportPollAttempts = 0;
             checkAnalysisReport(true);
+        });
+
+        root.querySelector('[data-copy-tracking]').addEventListener('click', function () {
+            var field = root.querySelector('[data-tracking-url]');
+            var feedback = root.querySelector('[data-tracking-feedback]');
+            if (!field || !field.value) { return; }
+            field.focus();
+            field.select();
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(field.value).then(function () {
+                    feedback.textContent = 'لینک اختصاصی کپی شد. آن را در جای امنی ذخیره کنید.';
+                }).catch(function () {
+                    feedback.textContent = 'لینک انتخاب شد؛ آن را کپی کنید.';
+                });
+            } else {
+                var copied = false;
+                try { copied = document.execCommand('copy'); } catch (error) { copied = false; }
+                feedback.textContent = copied ? 'لینک اختصاصی کپی شد.' : 'لینک انتخاب شد؛ آن را کپی کنید.';
+            }
         });
         root.querySelector('[data-print-report]').addEventListener('click', function () { window.print(); });
 
@@ -711,6 +754,9 @@
             request('requests', { method: 'POST', body: formData }).then(function (data) {
                 currentRequestId = Number(data.request_id || 0);
                 currentRequestToken = String(data.request_token || '');
+                if (!currentRequestId || !/^[a-f0-9]{64}$/i.test(currentRequestToken)) {
+                    throw new Error('درخواست ثبت شد اما لینک امن پیگیری از سرور دریافت نشد. با پشتیبانی تماس بگیرید.');
+                }
                 root.querySelector('[data-request-id]').textContent = '#' + currentRequestId;
                 setStage('success');
                 rememberRequestInUrl();
