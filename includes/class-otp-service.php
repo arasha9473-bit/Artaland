@@ -57,12 +57,17 @@ final class ORIA_OTP_Service
             );
         }
 
-        return rest_ensure_response(array(
+        $response = rest_ensure_response(array(
             'form_enabled' => (bool) ORIA_Settings::get('form_enabled', 1),
             'max_images' => 3,
             'fields' => $public_fields,
             'phone_verification_required' => true,
         ));
+        if ($response instanceof WP_REST_Response) {
+            $response->header('Cache-Control', 'public, no-store, no-cache, must-revalidate, max-age=0');
+            $response->header('Pragma', 'no-cache');
+        }
+        return $response;
     }
 
     public static function send_code(WP_REST_Request $request)
