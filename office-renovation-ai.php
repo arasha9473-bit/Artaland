@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: Office Renovation AI
- * Description: دستیار هوشمند دریافت و مدیریت درخواست‌های بازسازی فضاهای اداری.
+ * Description: دستیار هوشمند دریافت و ارزیابی درخواست‌های نوسازی دفتر کار، ساختمان اداری و آپارتمان مسکونی.
  * Version: 0.9.0
  * Requires at least: 6.4
  * Requires PHP: 8.2
