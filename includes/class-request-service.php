@@ -79,7 +79,7 @@ final class ORIA_Request_Service
         set_transient($rate_key, $rate_count + 1, HOUR_IN_SECONDS);
 
         if (empty($request['privacy_consent'])) {
-            return new WP_Error('oria_privacy_consent_required', 'برای ثبت درخواست باید با سیاست حریم خصوصی موافقت کنید.', array('status' => 400));
+            return new WP_Error('oria_privacy_consent_required', 'برای ثبت درخواست باید قوانین و مقررات و سیاست حفظ حریم خصوصی آرتالند را بپذیرید.', array('status' => 400));
         }
 
         $validated_fields = self::validate_form_data($form_data, $project_type);
@@ -170,7 +170,7 @@ final class ORIA_Request_Service
             'form_data' => wp_json_encode($validated_fields),
             'preferences' => wp_json_encode($preferences),
             'privacy_consent' => 1,
-            'ai_processing_consent' => !empty($request['ai_processing_consent']) ? 1 : 0,
+            'ai_processing_consent' => 1,
             'analysis_status' => 'not_started',
             'created_at' => $now,
             'updated_at' => $now,
