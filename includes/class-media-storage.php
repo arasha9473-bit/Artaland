@@ -8,6 +8,8 @@ if (!defined('ABSPATH')) { exit; }
 final class ORIA_Media_Storage
 {
     const MAX_FILES = 3;
+    const MAX_TOTAL_FILES = 6;
+    const MAX_ADDITIONAL_BATCH = 3;
     const MAX_FILE_BYTES = 8388608;
 
     public static function directory()
@@ -88,7 +90,7 @@ final class ORIA_Media_Storage
         return ((int) $files['error'] === UPLOAD_ERR_NO_FILE) ? array() : array($files);
     }
 
-    public static function store_for_request($request_id, $files)
+    public static function store_for_request($request_id, $files, $space_label = '')
     {
         global $wpdb;
 
@@ -126,7 +128,7 @@ final class ORIA_Media_Storage
                 'image_width' => $stored['width'],
                 'image_height' => $stored['height'],
                 'sha256_hash' => $stored['sha256_hash'],
-                'space_label' => '',
+                'space_label' => sanitize_text_field((string) $space_label),
                 'created_at' => ORIA_Database::now(),
             ));
 
