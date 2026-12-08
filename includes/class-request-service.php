@@ -26,6 +26,12 @@ final class ORIA_Request_Service
                 'id' => array('validate_callback' => 'is_numeric'),
             ),
         ));
+        register_rest_route('oria/v1', '/requests/(?P<id>\\d+)/followups', array(
+            'methods' => WP_REST_Server::CREATABLE,
+            'permission_callback' => '__return_true',
+            'callback' => array(__CLASS__, 'create_followup'),
+            'args' => array('id' => array('validate_callback' => 'is_numeric')),
+        ));
     }
 
     public static function create_request(WP_REST_Request $request)
@@ -239,7 +245,8 @@ final class ORIA_Request_Service
         global $wpdb;
 
         $id = absint($request['id']);
-        $token = sanitize_text_field((string) $request->get_param('request_token'));
+        $token = sanitize_text_field((string) $request->get_header('x-oria-request-token'));
+        if ($token === '') { $token = sanitize_text_field((string) $request->get_param('request_token')); }
         if (!$id || !preg_match('/^[a-f0-9]{64}$/', $token)) {
             return new WP_Error('oria_invalid_request_token', 'شناسه درخواست یا توکن معتبر نیست.', array('status' => 400));
         }
@@ -262,6 +269,83 @@ final class ORIA_Request_Service
             'analysis_status' => $row->analysis_status,
             'created_at' => $row->created_at,
             'updated_at' => $row->updated_at,
+        ));
+    }
+
+    public static function create_followup(WP_REST_Request $request)
+    {
+        global $wpdb;
+
+        $id = absint($request['id']);
+        $token = sanitize_text_field((string) $request->get_header('x-oria-request-token'));
+        if ($token === '') { $token = sanitize_text_field((string) $request->get_param('request_token')); }
+        if (!$id || !preg_match('/^[a-f0-9]{64}$/', $token)) {
+            return new WP_Error('oria_invalid_request_token', 'شناسه درخواست یا توکن معتبر نیست.', array('status' => 400));
+        }
+
+        $requests_table = ORIA_Database::table('requests');
+        $events_table = ORIA_Database::table('events');
+        $stored_token = hash_hmac('sha256', $token, wp_salt('auth'));
+        $row = $wpdb->get_row($wpdb->prepare(
+            "SELECT id, customer_id FROM {$requests_table} WHERE id = %d AND public_token = %s LIMIT 1",
+            $id,
+            $stored_token
+        ));
+        if (!$row) {
+            return new WP_Error('oria_request_not_found', 'درخواستی با این مشخصات پیدا نشد.', array('status' => 404));
+        }
+
+        $rate_key = 'oria_followup_' . $id . '_' . substr(hash('sha256', $token), 0, 20);
+        $rate_count = (int) get_transient($rate_key);
+        if ($rate_count >= 5) {
+            return new WP_Error('oria_followup_rate_limit', 'تعداد پیام‌ها و درخواست‌های تماس در بازه کوتاه بیش از حد مجاز است. کمی بعد دوباره تلاش کنید.', array('status' => 429));
+        }
+
+        $message = isset($request['message']) ? sanitize_textarea_field((string) $request['message']) : '';
+        $length = function_exists('mb_strlen') ? mb_strlen($message, 'UTF-8') : strlen($message);
+        if ($length > 1200) {
+            return new WP_Error('oria_followup_message_too_long', 'متن پیام نباید بیشتر از ۱۲۰۰ نویسه باشد.', array('status' => 400));
+        }
+
+        $callback_window = isset($request['callback_window']) ? sanitize_key((string) $request['callback_window']) : '';
+        $windows = array(
+            'morning' => 'صبح (۹ تا ۱۲)',
+            'afternoon' => 'ظهر تا عصر (۱۲ تا ۱۷)',
+            'evening' => 'عصر (۱۷ تا ۲۰)',
+            'anytime' => 'هر زمان در ساعات کاری',
+        );
+        if ($callback_window !== '' && !isset($windows[$callback_window])) {
+            return new WP_Error('oria_invalid_callback_window', 'بازه زمانی انتخاب‌شده معتبر نیست.', array('status' => 400));
+        }
+        if ($message === '' && $callback_window === '') {
+            return new WP_Error('oria_followup_empty', 'پیام خود را بنویسید یا بازه زمانی تماس را انتخاب کنید.', array('status' => 400));
+        }
+
+        $parts = array();
+        if ($message !== '') { $parts[] = 'پیام مشتری: ' . $message; }
+        if ($callback_window !== '') { $parts[] = 'درخواست تماس مجدد: ' . $windows[$callback_window]; }
+        $note = implode(' | ', $parts);
+
+        $inserted = $wpdb->insert($events_table, array(
+            'request_id' => $id,
+            'customer_id' => (int) $row->customer_id,
+            'actor_user_id' => null,
+            'event_type' => 'customer_followup',
+            'event_data' => wp_json_encode(array(
+                'note' => $note,
+                'message' => $message,
+                'callback_window' => $callback_window,
+            )),
+            'created_at' => ORIA_Database::now(),
+        ));
+        if (!$inserted) {
+            return new WP_Error('oria_followup_save_failed', 'ثبت پیام انجام نشد. لطفاً دوباره تلاش کنید.', array('status' => 500));
+        }
+
+        set_transient($rate_key, $rate_count + 1, 15 * MINUTE_IN_SECONDS);
+        return rest_ensure_response(array(
+            'success' => true,
+            'message' => 'پیام شما برای تیم آرتالند ثبت شد. در صورت درخواست تماس، کارشناسان در بازه انتخابی پیگیری می‌کنند.',
         ));
     }
 
