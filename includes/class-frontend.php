@@ -199,7 +199,16 @@ final class ORIA_Frontend
                         <div class="oria-success-mark">✓</div>
                         <span class="oria-kicker">ARTALAND · REQUEST RECEIVED</span>
                         <h3>درخواست شما ثبت شد.</h3>
-                        <p>شماره پیگیری شما <strong data-request-id>—</strong> است. در صورت انتخاب رضایت تحلیل، ارزیابی اولیه پروژه پس از پردازش تصاویر همین‌جا نمایش داده می‌شود.</p>
+                        <p>شماره پیگیری شما <strong data-request-id>—</strong> است. گزارش ارزیابی پس از تکمیل پردازش در همین صفحه نمایش داده می‌شود.</p>
+                        <section class="oria-tracking-panel" data-tracking-panel hidden>
+                            <div class="oria-tracking-copy"><strong>لینک اختصاصی پیگیری و مشاهده تحلیل</strong><small>این لینک را ذخیره کنید تا در زمان دیگری دوباره گزارش پروژه را باز کنید. هر فردی که لینک را داشته باشد می‌تواند گزارش را مشاهده کند؛ آن را خصوصی نگه دارید.</small></div>
+                            <div class="oria-tracking-controls">
+                                <input type="text" data-tracking-url readonly aria-label="لینک اختصاصی پیگیری و گزارش">
+                                <button type="button" class="oria-button oria-button-primary" data-copy-tracking>کپی لینک پیگیری</button>
+                                <a class="oria-button oria-button-ghost" data-open-report href="#">باز کردن صفحه تحلیل</a>
+                            </div>
+                            <small class="oria-tracking-feedback" data-tracking-feedback role="status" aria-live="polite"></small>
+                        </section>
                         <div class="oria-analysis-state" data-analysis-state role="status" aria-live="polite">در حال آماده‌سازی ارزیابی...</div>
                         <section class="oria-customer-report" data-customer-report hidden>
                             <div class="oria-customer-report-head">
