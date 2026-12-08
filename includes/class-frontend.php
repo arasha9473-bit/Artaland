@@ -20,10 +20,6 @@ final class ORIA_Frontend
 
     private static function enqueue_assets()
     {
-        if (wp_style_is('oria-frontend', 'enqueued') && wp_script_is('oria-frontend', 'enqueued')) {
-            return;
-        }
-
         wp_enqueue_style('oria-frontend', ORIA_URL . 'assets/css/frontend.css', array(), ORIA_VERSION);
         wp_enqueue_script('oria-frontend', ORIA_URL . 'assets/js/frontend.js', array(), ORIA_VERSION, true);
         wp_localize_script('oria-frontend', 'ORIA_FRONTEND', array(
@@ -49,253 +45,180 @@ final class ORIA_Frontend
         $gold = sanitize_hex_color($settings['theme_gold']) ? $settings['theme_gold'] : '#C9A646';
         $black = sanitize_hex_color($settings['theme_black']) ? $settings['theme_black'] : '#111714';
         $green = sanitize_hex_color($settings['theme_green']) ? $settings['theme_green'] : '#087A55';
-
-        // Usually enqueued before wp_head. For builders that render shortcodes late,
-        // print the stylesheet at the shortcode location rather than leave it unstyled.
         self::enqueue_assets();
-        $late_styles = '';
-        if (did_action('wp_head') && !wp_style_is('oria-frontend', 'done')) {
-            ob_start();
-            wp_print_styles(array('oria-frontend'));
-            $late_styles = ob_get_clean();
-        }
 
         ob_start();
         ?>
-        <div class="oria-app" dir="rtl" style="<?php echo esc_attr('--oria-gold:' . $gold . ';--oria-black:' . $black . ';--oria-green:' . $green . ';'); ?>">
+        <div class="oria-app oria-app-v2" dir="rtl" style="<?php echo esc_attr('--oria-gold:' . $gold . ';--oria-black:' . $black . ';--oria-green:' . $green . ';'); ?>">
             <div class="oria-shell">
-                <header class="oria-hero">
+                <header class="oria-hero oria-hero-v2">
                     <div class="oria-brand-line">
                         <span class="oria-brand-mark" aria-hidden="true">A</span>
-                        <span class="oria-brand-name">ARTALAND <i>RENOVATION INTELLIGENCE</i></span>
+                        <span class="oria-brand-name">ARTALAND <i>ARCHITECTURE · RENOVATION · INTERIOR</i></span>
                     </div>
                     <div class="oria-hero-copy">
-                        <span class="oria-eyebrow">OFFICE RENOVATION AI</span>
-                        <h2>دفتر کارتان را <em>دوباره تصور کنید.</em></h2>
-                        <p>فضای فعلی را معرفی کنید، تصاویر را بفرستید و مسیر بهبود دفترتان را با یک ارزیابی تخصصی شروع کنید.</p>
+                        <span class="oria-eyebrow">ARTALAND PROJECT STUDIO</span>
+                        <h2>فضایی برای <em>زندگی بهتر</em> طراحی کنیم.</h2>
+                        <p>نوع ملک، نیازها و سلیقه خود را مرحله‌به‌مرحله مشخص کنید. در پایان، یک ارزیابی اولیه متناسب با پروژه‌تان دریافت می‌کنید.</p>
                     </div>
-                    <div class="oria-hero-orbit" aria-hidden="true"><span></span><span></span><span></span></div>
+                    <div class="oria-hero-meta"><span>مشاوره و ارزیابی اولیه</span><span>·</span><span>دفتر کار، ساختمان اداری و آپارتمان</span></div>
                 </header>
 
-                <div class="oria-content">
-                    <div class="oria-progress" aria-label="مراحل ثبت درخواست">
-                        <div class="oria-progress-step is-active" data-progress="1"><b>۱</b><span>تأیید موبایل</span></div>
-                        <div class="oria-progress-line"></div>
-                        <div class="oria-progress-step" data-progress="2"><b>۲</b><span>مشخصات دفتر</span></div>
-                        <div class="oria-progress-line"></div>
-                        <div class="oria-progress-step" data-progress="3"><b>۳</b><span>پیگیری درخواست</span></div>
+                <div class="oria-content oria-content-v2">
+                    <div class="oria-wizard-top">
+                        <div class="oria-progress" aria-label="مراحل ثبت درخواست">
+                            <div class="oria-progress-step is-active" data-progress="1"><b>۱</b><span>اطلاعات تماس</span></div>
+                            <div class="oria-progress-line"></div>
+                            <div class="oria-progress-step" data-progress="2"><b>۲</b><span>مشخصات ملک</span></div>
+                            <div class="oria-progress-line"></div>
+                            <div class="oria-progress-step" data-progress="3"><b>۳</b><span>نیازها</span></div>
+                            <div class="oria-progress-line"></div>
+                            <div class="oria-progress-step" data-progress="4"><b>۴</b><span>جزئیات و سلیقه</span></div>
+                            <div class="oria-progress-line"></div>
+                            <div class="oria-progress-step" data-progress="5"><b>۵</b><span>تصاویر و ثبت</span></div>
+                        </div>
+                        <div class="oria-step-counter"><span data-step-counter>مرحله ۱ از ۵</span><span data-step-caption>اطلاعات تماس و تأیید موبایل</span></div>
                     </div>
 
                     <div class="oria-alert" data-oria-alert role="status" aria-live="polite" hidden></div>
 
-                    <section class="oria-stage" data-stage="contact">
-                        <div class="oria-section-heading">
-                            <span class="oria-kicker">مرحله اول</span>
-                            <h3>برای شروع، شماره موبایلتان را تأیید کنید</h3>
-                            <p>شماره شما فقط برای پیگیری همین درخواست و ارتباط کارشناسان استفاده می‌شود.</p>
+                    <section class="oria-stage oria-project-step" data-stage="contact">
+                        <div class="oria-step-heading">
+                            <span class="oria-kicker">گام ۰۱ · شروع درخواست</span>
+                            <h3>راه ارتباطی شما</h3>
+                            <p>برای حفظ امنیت درخواست، شماره موبایل پیش از ارسال نهایی تأیید می‌شود.</p>
                         </div>
-                        <div class="oria-field-grid">
-                            <label class="oria-field">
-                                <span>نام و نام خانوادگی <i>*</i></span>
-                                <input type="text" name="full_name" autocomplete="name" maxlength="150" placeholder="مثلاً آرش رضایی" required>
-                            </label>
-                            <label class="oria-field">
-                                <span>شماره موبایل <i>*</i></span>
-                                <input type="tel" name="phone" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="0912xxxxxxx" required>
-                            </label>
-                            <label class="oria-field">
-                                <span>نام شرکت <small>اختیاری</small></span>
-                                <input type="text" name="company_name" maxlength="150" placeholder="نام مجموعه یا شرکت">
-                            </label>
-                            <label class="oria-field">
-                                <span>سمت شما <small>اختیاری</small></span>
-                                <input type="text" name="job_title" maxlength="100" placeholder="مثلاً مدیر اداری">
-                            </label>
+                        <div class="oria-form-section">
+                            <div class="oria-field-grid">
+                                <label class="oria-field"><span>نام و نام خانوادگی <i>*</i></span><input type="text" name="full_name" autocomplete="name" maxlength="150" placeholder="نام شما" required></label>
+                                <label class="oria-field"><span>شماره موبایل <i>*</i></span><input type="tel" name="phone" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="0912xxxxxxx" required></label>
+                                <label class="oria-field"><span>نام شرکت یا مجموعه <small>اختیاری</small></span><input type="text" name="company_name" maxlength="150" placeholder="نام شرکت / مجموعه"></label>
+                                <label class="oria-field"><span>سمت یا نقش شما <small>اختیاری</small></span><input type="text" name="job_title" maxlength="100" placeholder="مالک، مدیر، نماینده یا ..."></label>
+                            </div>
+                            <div class="oria-field-grid oria-dynamic-grid" data-fields="contact"><div class="oria-loading">در حال آماده‌سازی فیلدها...</div></div>
                         </div>
                         <div class="oria-otp-panel" data-otp-panel hidden>
-                            <label class="oria-field">
-                                <span>کد تأیید پیامکی</span>
-                                <input type="text" name="otp_code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="کد ۶ رقمی">
-                            </label>
-                            <p>کد ارسال‌شده را وارد کنید. در صورت نرسیدن پیامک، پس از پایان زمان محدودیت می‌توانید دوباره درخواست دهید.</p>
+                            <label class="oria-field"><span>کد تأیید پیامکی</span><input type="text" name="otp_code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="کد ۶ رقمی"></label>
+                            <p>کد ارسال‌شده را وارد کنید تا بتوانید مراحل بعدی را تکمیل کنید.</p>
                             <div class="oria-otp-controls">
                                 <button type="button" class="oria-button oria-button-primary" data-verify-otp>تأیید شماره و ادامه</button>
                                 <button type="button" class="oria-button oria-button-ghost" data-resend-otp hidden disabled>ارسال مجدد کد</button>
                             </div>
                             <small class="oria-resend-countdown" data-resend-countdown aria-live="polite"></small>
                         </div>
-                        <div class="oria-actions">
-                            <button type="button" class="oria-button oria-button-primary" data-send-otp>ارسال کد تأیید <span>←</span></button>
-                        </div>
-                        <p class="oria-footnote">با ادامه فرایند، با استفاده از شماره تماس برای پیگیری درخواست موافقت می‌کنید.</p>
+                        <div class="oria-step-actions"><button type="button" class="oria-button oria-button-primary" data-send-otp>ارسال کد تأیید <span>←</span></button></div>
                     </section>
 
-                    <section class="oria-stage" data-stage="project" hidden>
-                        <div class="oria-section-heading">
-                            <span class="oria-kicker">مرحله دوم</span>
-                            <h3>کمی درباره دفترتان بگویید</h3>
-                            <p>جزئیات دقیق‌تر باعث می‌شود ارزیابی اولیه و پیشنهادهای بهبود مرتبط‌تری دریافت کنید.</p>
-                        </div>
-                        <div class="oria-field-grid" data-dynamic-fields>
-                            <div class="oria-loading">در حال دریافت فیلدهای فرم...</div>
-                        </div>
-
-                        <div class="oria-preferences">
-                            <h4>ترجیحات بازسازی</h4>
-                            <div class="oria-field-grid">
-                                <label class="oria-field"><span>بودجه تقریبی</span>
-                                    <select name="budget_range">
-                                        <option value="">هنوز مشخص نیست</option>
-                                        <option value="low">اقتصادی</option>
-                                        <option value="medium">متوسط</option>
-                                        <option value="high">بالا</option>
-                                        <option value="premium">پروژه ویژه</option>
-                                    </select>
+                    <section class="oria-stage oria-project-step" data-stage="project" hidden>
+                        <section class="oria-substep" data-substep="property">
+                            <div class="oria-step-heading">
+                                <span class="oria-kicker">گام ۰۲ · نوع پروژه</span>
+                                <h3>روی چه فضایی می‌خواهید کار کنیم؟</h3>
+                                <p>نوع ملک را انتخاب کنید تا پرسش‌های تخصصی همان پروژه نمایش داده شود.</p>
+                            </div>
+                            <div class="oria-property-type-grid">
+                                <label class="oria-property-card">
+                                    <input type="radio" name="project_type" value="office">
+                                    <span class="oria-property-image"><img src="https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1100&q=82" alt="فضای داخلی دفتر کار"></span>
+                                    <span class="oria-property-card-copy"><strong>دفتر کار و فضای شرکتی</strong><small>اتاق کار، فضای تیمی، مدیریت، جلسه و پذیرش</small></span>
+                                    <span class="oria-property-check">✓</span>
                                 </label>
-                                <label class="oria-field"><span>سبک مورد علاقه</span>
-                                    <select name="preferred_style">
-                                        <option value="">هنوز انتخاب نکرده‌ام</option>
-                                        <option value="modern">مدرن</option>
-                                        <option value="minimal">مینیمال</option>
-                                        <option value="industrial">صنعتی</option>
-                                        <option value="classic">کلاسیک</option>
-                                        <option value="corporate">شرکتی و رسمی</option>
-                                        <option value="warm">گرم و صمیمی</option>
-                                    </select>
+                                <label class="oria-property-card">
+                                    <input type="radio" name="project_type" value="administrative_building">
+                                    <span class="oria-property-image"><img src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1100&q=82" alt="ساختمان اداری"></span>
+                                    <span class="oria-property-card-copy"><strong>ساختمان اداری</strong><small>لابی، مشاعات، طبقات، راهروها و نمای ساختمان</small></span>
+                                    <span class="oria-property-check">✓</span>
                                 </label>
-                                <label class="oria-field"><span>سطح بازسازی</span>
-                                    <select name="renovation_level">
-                                        <option value="">نیاز به مشاوره دارم</option>
-                                        <option value="refresh">بهسازی و نوسازی سبک</option>
-                                        <option value="partial">بازسازی بخشی</option>
-                                        <option value="full">بازسازی کامل</option>
-                                    </select>
-                                </label>
-                                <label class="oria-field"><span>زمان احتمالی شروع</span>
-                                    <select name="preferred_start">
-                                        <option value="">هنوز مشخص نیست</option>
-                                        <option value="urgent">در اسرع وقت</option>
-                                        <option value="within_3_months">تا سه ماه آینده</option>
-                                        <option value="within_6_months">تا شش ماه آینده</option>
-                                        <option value="later">بعداً</option>
-                                    </select>
+                                <label class="oria-property-card">
+                                    <input type="radio" name="project_type" value="residential_apartment">
+                                    <span class="oria-property-image"><img src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1100&q=82" alt="فضای داخلی آپارتمان مسکونی"></span>
+                                    <span class="oria-property-card-copy"><strong>آپارتمان مسکونی</strong><small>پذیرایی، آشپزخانه، اتاق‌ها، سرویس و بالکن</small></span>
+                                    <span class="oria-property-check">✓</span>
                                 </label>
                             </div>
-                        </div>
+                            <div class="oria-section-divider"><span>مشخصات پایه ملک</span></div>
+                            <div class="oria-field-grid oria-dynamic-grid" data-fields="property"></div>
+                            <div class="oria-step-actions"><button type="button" class="oria-button oria-button-primary" data-next-substep="needs">ادامه و انتخاب نیازها <span>←</span></button></div>
+                        </section>
 
-                        <div class="oria-upload-block">
-                            <div>
-                                <h4>تصاویر دفتر فعلی</h4>
-                                <p>حداقل یک و حداکثر سه تصویر واضح از فضاها انتخاب کنید. JPG، PNG یا WEBP؛ حداکثر ۸ مگابایت برای هر تصویر.</p>
+                        <section class="oria-substep" data-substep="needs" hidden>
+                            <div class="oria-step-heading">
+                                <span class="oria-kicker">گام ۰۳ · شرح نیازها</span>
+                                <h3>چه بخش‌هایی نیاز به نوسازی دارند؟</h3>
+                                <p>محدوده پروژه را انتخاب کنید. لازم نیست پاسخ همه موارد را از ابتدا بدانید.</p>
                             </div>
-                            <label class="oria-dropzone">
-                                <input type="file" name="images" accept="image/jpeg,image/png,image/webp" multiple data-image-input>
-                                <span class="oria-upload-icon">＋</span>
-                                <strong>انتخاب تصاویر دفتر</strong>
-                                <small>نمای کلی، فضای کار، اتاق جلسات یا پذیرش</small>
-                            </label>
-                            <div class="oria-image-preview" data-image-preview></div>
-                        </div>
+                            <div class="oria-field-grid oria-dynamic-grid" data-fields="needs"></div>
+                            <div class="oria-step-actions oria-step-actions-between">
+                                <button type="button" class="oria-button oria-button-ghost" data-prev-substep="property">بازگشت</button>
+                                <button type="button" class="oria-button oria-button-primary" data-next-substep="preferences">ادامه <span>←</span></button>
+                            </div>
+                        </section>
 
-                        <div class="oria-consents">
-                            <label><input type="checkbox" name="privacy_consent" required><span>با ثبت درخواست و سیاست حفظ حریم خصوصی موافقم. <i>*</i></span></label>
-                            <label><input type="checkbox" name="ai_processing_consent"><span>موافقم تصاویر و اطلاعات پروژه برای تحلیل هوش مصنوعی به سرویس پردازش خارجی ارسال شوند. <small>اختیاری؛ تصاویر و اطلاعات غیرهویتی به سرویس منتخب ارسال می‌شوند. در برخی پلن‌های رایگان ممکن است محتوا برای بهبود سرویس استفاده شود. در صورت عدم موافقت، تحلیل خودکار انجام نمی‌شود.</small></span></label>
-                        </div>
+                        <section class="oria-substep" data-substep="preferences" hidden>
+                            <div class="oria-step-heading">
+                                <span class="oria-kicker">گام ۰۴ · طراحی و اولویت‌ها</span>
+                                <h3>فضای مطلوب شما چه ویژگی‌هایی دارد؟</h3>
+                                <p>سبک، بودجه و زمان‌بندی کمک می‌کند پیشنهادهای اولیه واقع‌بینانه‌تری دریافت کنید.</p>
+                            </div>
+                            <div class="oria-field-grid oria-dynamic-grid" data-fields="preferences"></div>
+                            <div class="oria-section-divider"><span>توضیحات تکمیلی</span></div>
+                            <div class="oria-field-grid oria-dynamic-grid" data-fields="extra"></div>
+                            <div class="oria-step-actions oria-step-actions-between">
+                                <button type="button" class="oria-button oria-button-ghost" data-prev-substep="needs">بازگشت</button>
+                                <button type="button" class="oria-button oria-button-primary" data-next-substep="upload">ادامه به تصاویر <span>←</span></button>
+                            </div>
+                        </section>
 
-                        <div class="oria-actions oria-actions-between">
-                            <button type="button" class="oria-button oria-button-ghost" data-back-contact>بازگشت</button>
-                            <button type="button" class="oria-button oria-button-primary" data-submit-request>ثبت درخواست <span>←</span></button>
-                        </div>
-                    </section>
-
-                    <section class="oria-stage oria-success-stage" data-stage="success" hidden>
-                        <div class="oria-success-mark">✓</div>
-                        <span class="oria-kicker">درخواست دریافت شد</span>
-                        <h3>ممنون از اعتمادتان.</h3>
-                        <p>درخواست شما با موفقیت ثبت شد. کارشناسان آرتالند برای بررسی اولیه و هماهنگی ادامه مسیر با شما تماس خواهند گرفت.</p>
-                        <div class="oria-reference">شماره پیگیری <strong data-request-id>—</strong></div>
-                        <div class="oria-analysis-state" data-analysis-state role="status" aria-live="polite">در حال ثبت وضعیت تحلیل...</div>
-                        <div class="oria-customer-tools" data-customer-tools hidden>
-                            <section class="oria-tracking-card">
-                                <div class="oria-customer-tools-heading"><h4>پیگیری درخواست شما</h4><span>لینک اختصاصی و محرمانه</span></div>
-                                <p>این لینک را ذخیره کنید تا بعداً وضعیت درخواست و گزارش را ببینید. لینک مانند کلید دسترسی به درخواست شماست؛ آن را فقط با افراد مورد اعتماد به اشتراک بگذارید.</p>
-                                <div class="oria-tracking-controls">
-                                    <input type="text" data-tracking-url readonly aria-label="لینک اختصاصی پیگیری درخواست">
-                                    <button type="button" class="oria-button oria-button-primary" data-copy-tracking>کپی لینک پیگیری</button>
-                                    <button type="button" class="oria-button oria-button-ghost" data-share-tracking>اشتراک‌گذاری</button>
-                                </div>
-                                <small data-tracking-feedback role="status" aria-live="polite"></small>
-                            </section>
-
-                            <section class="oria-request-progress">
-                                <h4>آخرین وضعیت درخواست</h4>
-                                <p data-request-status role="status" aria-live="polite">در حال دریافت وضعیت...</p>
-                                <button type="button" class="oria-button oria-button-ghost" data-refresh-status>به‌روزرسانی وضعیت</button>
-                                <ol class="oria-status-steps" data-request-timeline>
-                                    <li data-status-step="submitted">درخواست ثبت شد</li>
-                                    <li data-status-step="contacted">تماس کارشناسان</li>
-                                    <li data-status-step="visit_scheduled">هماهنگی بازدید</li>
-                                    <li data-status-step="proposal_sent">ارائه پیشنهاد</li>
-                                </ol>
-                            </section>
-
-                            <section class="oria-followup-card">
-                                <h4>پیام یا درخواست تماس</h4>
-                                <p>سؤال یا توضیح تکمیلی دارید؟ می‌توانید از همین صفحه برای تیم آرتالند پیام بفرستید یا زمان مناسب تماس را مشخص کنید.</p>
-                                <label class="oria-field">
-                                    <span>پیام شما <small>اختیاری · حداکثر ۱۲۰۰ نویسه</small></span>
-                                    <textarea name="customer_message" rows="4" maxlength="1200" placeholder="مثلاً برای هماهنگی بازدید در روزهای آینده تماس بگیرید..."></textarea>
-                                </label>
-                                <label class="oria-field">
-                                    <span>زمان مناسب تماس مجدد <small>اختیاری</small></span>
-                                    <select name="callback_window">
-                                        <option value="">درخواستی ندارم</option>
-                                        <option value="morning">صبح</option>
-                                        <option value="afternoon">بعدازظهر</option>
-                                        <option value="evening">عصر</option>
-                                        <option value="anytime">هر زمان در ساعات کاری</option>
-                                    </select>
-                                </label>
-                                <div class="oria-actions"><button type="button" class="oria-button oria-button-primary" data-followup-submit>ارسال برای تیم آرتالند</button></div>
-                                <small data-followup-feedback role="status" aria-live="polite"></small>
-                            </section>
-
-                            <section class="oria-supplementary-upload" data-customer-image-section hidden>
-                                <h4>افزودن تصاویر تکمیلی</h4>
-                                <p>نقشه، جزئیات فضا یا عکس‌های بیشتر را برای تکمیل پرونده بفرستید. حداکثر سه تصویر اولیه و سه تصویر تکمیلی برای هر درخواست پذیرفته می‌شود؛ هر فایل حداکثر ۸ مگابایت.</p>
-                                <div class="oria-image-capacity" data-image-capacity role="status" aria-live="polite"></div>
-                                <label class="oria-dropzone">
-                                    <input type="file" accept="image/jpeg,image/png,image/webp" multiple data-supplementary-input>
+                        <section class="oria-substep" data-substep="upload" hidden>
+                            <div class="oria-step-heading">
+                                <span class="oria-kicker">گام ۰۵ · تصاویر و ثبت درخواست</span>
+                                <h3>تصاویر فضا را اضافه کنید</h3>
+                                <p>تصاویر فعلی به ارزیابی اولیه کمک می‌کنند. حداکثر سه عکس واضح از بخش‌های اصلی انتخاب کنید.</p>
+                            </div>
+                            <div class="oria-upload-layout">
+                                <label class="oria-dropzone oria-dropzone-v2">
+                                    <input type="file" name="images" accept="image/jpeg,image/png,image/webp" multiple data-image-input>
                                     <span class="oria-upload-icon">＋</span>
-                                    <strong>انتخاب تصاویر تکمیلی</strong>
-                                    <small>JPG، PNG یا WEBP · حداکثر سه تصویر در هر بار</small>
+                                    <strong>انتخاب تصاویر پروژه</strong>
+                                    <small>نمای کلی، جزئیات فضا، آشپزخانه، اتاق‌ها، لابی یا فضای کار</small>
+                                    <em>JPG · PNG · WEBP · حداکثر ۸ مگابایت برای هر عکس</em>
                                 </label>
-                                <small class="oria-selected-files" data-supplementary-files></small>
-                                <div class="oria-actions">
-                                    <button type="button" class="oria-button oria-button-primary" data-upload-supplementary disabled>ارسال تصاویر تکمیلی</button>
-                                </div>
-                                <small class="oria-supplementary-feedback" data-supplementary-feedback role="status" aria-live="polite"></small>
-                                <p class="oria-image-privacy-note">این تصاویر به‌صورت خصوصی ذخیره می‌شوند و فقط برای بررسی تیم آرتالند هستند؛ به سرویس هوش مصنوعی ارسال نمی‌شوند.</p>
-                            </section>
-                        </div>
+                                <div class="oria-upload-side"><strong>برای ارزیابی بهتر</strong><p>در صورت امکان یک عکس از نمای کلی و چند تصویر از بخش‌هایی که قصد نوسازی آن‌ها را دارید ارسال کنید. اطلاعات شخصی را از تصاویر حذف کنید.</p><div class="oria-upload-tip">حداکثر ۳ تصویر</div></div>
+                            </div>
+                            <div class="oria-image-preview" data-image-preview></div>
+                            <div class="oria-consents oria-consents-v2">
+                                <label><input type="checkbox" name="privacy_consent" required><span>با ثبت درخواست و سیاست حفظ حریم خصوصی موافقم. <i>*</i></span></label>
+                                <label><input type="checkbox" name="ai_processing_consent"><span>موافقم تصاویر و اطلاعات پروژه برای تهیه ارزیابی اولیه به سرویس هوش مصنوعی GapGPT ارسال شوند. <small>این رضایت اختیاری و مستقل است. در صورت عدم انتخاب، درخواست ثبت می‌شود اما گزارش هوش مصنوعی ساخته نخواهد شد.</small></span></label>
+                            </div>
+                            <div class="oria-step-actions oria-step-actions-between">
+                                <button type="button" class="oria-button oria-button-ghost" data-prev-substep="preferences">بازگشت</button>
+                                <button type="button" class="oria-button oria-button-primary" data-submit-request>ثبت درخواست و دریافت ارزیابی <span>←</span></button>
+                            </div>
+                        </section>
+                    </section>
+
+                    <section class="oria-stage oria-success-stage oria-success-v2" data-stage="success" hidden>
+                        <div class="oria-success-mark">✓</div>
+                        <span class="oria-kicker">ARTALAND · REQUEST RECEIVED</span>
+                        <h3>درخواست شما ثبت شد.</h3>
+                        <p>شماره پیگیری شما <strong data-request-id>—</strong> است. در صورت انتخاب رضایت تحلیل، ارزیابی اولیه پروژه پس از پردازش تصاویر همین‌جا نمایش داده می‌شود.</p>
+                        <div class="oria-analysis-state" data-analysis-state role="status" aria-live="polite">در حال آماده‌سازی ارزیابی...</div>
                         <section class="oria-customer-report" data-customer-report hidden>
                             <div class="oria-customer-report-head">
-                                <div><span class="oria-kicker">ARTALAND · MIXED VISUAL ASSESSMENT</span><h4>گزارش ارزیابی اولیه دفتر شما</h4></div>
+                                <div><span class="oria-kicker">ARTALAND · MIXED ASSESSMENT</span><h4>ارزیابی اولیه پروژه شما</h4></div>
                                 <button type="button" class="oria-button oria-button-ghost" data-print-report>چاپ / ذخیره PDF</button>
                             </div>
                             <div data-report-body></div>
-                            <p class="oria-report-note">این گزارش صرفاً ارزیابی اولیه بر اساس عکس‌ها و اطلاعات ثبت‌شده است و جایگزین بازدید، بررسی فنی، نقشه اجرایی یا برآورد قیمت نیست. پیشنهاد طراحی اختصاصی و نمونه‌کارهای مرتبط در گفت‌وگو با تیم آرتالند ارائه خواهد شد.</p>
+                            <p class="oria-report-note">این گزارش ارزیابی اولیه بر اساس تصاویر و اطلاعات ثبت‌شده است و جایگزین بازدید فنی، نقشه اجرایی یا برآورد قیمت نیست. پیشنهاد طراحی اختصاصی و مراحل اجرایی پس از بررسی کارشناسی ارائه می‌شود.</p>
                         </section>
-                        <div class="oria-analysis-actions">
-                            <button type="button" class="oria-button oria-button-ghost" data-check-report hidden>بررسی وضعیت گزارش</button>
-                        </div>
-                        <p class="oria-footnote">تصاویر فقط در صورت رضایت مستقل شما برای تحلیل به سرویس هوش مصنوعی منتخب ارسال شده‌اند. در صورت عدم رضایت، تصاویر در سایت نگهداری می‌شوند و کارشناسان فروش درخواست را پیگیری می‌کنند.</p>
+                        <div class="oria-analysis-actions"><button type="button" class="oria-button oria-button-ghost" data-check-report hidden>بررسی دوباره گزارش</button></div>
+                        <p class="oria-footnote">درخواست شما به تیم آرتالند ارسال شده است. لطفاً شماره پیگیری را برای مراجعات بعدی نگهداری کنید.</p>
                     </section>
                 </div>
                 <footer class="oria-footer"><span>ARTALAND</span><span>SPACE · PEOPLE · POSSIBILITY</span></footer>
             </div>
         </div>
         <?php
-        return $late_styles . ob_get_clean();
+        return ob_get_clean();
     }
 }
