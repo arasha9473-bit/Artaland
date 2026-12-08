@@ -57,12 +57,12 @@ final class ORIA_Settings
 
     public static function default_fields()
     {
-        $office_image = 'https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=900&q=80';
-        $building_image = 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=900&q=80';
-        $home_image = 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=900&q=80';
-        $meeting_image = 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=900&q=80';
-        $clean_image = 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=900&q=80';
-        $warm_image = 'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=900&q=80';
+        $office_image = ORIA_URL . 'assets/images/project-office.svg';
+        $building_image = ORIA_URL . 'assets/images/project-building.svg';
+        $home_image = ORIA_URL . 'assets/images/project-apartment.svg';
+        $meeting_image = ORIA_URL . 'assets/images/area-meeting.svg';
+        $clean_image = ORIA_URL . 'assets/images/style-minimal.svg';
+        $warm_image = ORIA_URL . 'assets/images/area-living.svg';
 
         return array(
             array('key' => 'company_name', 'label' => 'نام شرکت یا مجموعه', 'type' => 'text', 'section' => 'contact', 'project_types' => array('all'), 'required' => 0, 'enabled' => 1, 'options' => array()),
@@ -165,6 +165,57 @@ final class ORIA_Settings
             update_option('oria_form_schema_version', 2, false);
         } else {
             $fields = is_array($saved) ? $saved : $defaults;
+        }
+
+        if ($version < 3) {
+            $defaults_by_key = array();
+            foreach ($defaults as $default_field) {
+                $defaults_by_key[$default_field['key']] = $default_field;
+            }
+            $present = array();
+            foreach ($fields as &$saved_field) {
+                if (!is_array($saved_field) || empty($saved_field['key'])) { continue; }
+                $key = sanitize_key($saved_field['key']);
+                $present[$key] = true;
+                if (!isset($defaults_by_key[$key])) { continue; }
+                $default_field = $defaults_by_key[$key];
+                if (empty($saved_field['section'])) { $saved_field['section'] = $default_field['section']; }
+                if (empty($saved_field['project_types']) || !is_array($saved_field['project_types'])) {
+                    $saved_field['project_types'] = $default_field['project_types'];
+                }
+                if (in_array($key, array('office_areas', 'building_areas', 'apartment_areas'), true)
+                    && isset($default_field['type']) && isset($saved_field['type'])
+                    && $saved_field['type'] === 'image_select') {
+                    $saved_field['type'] = 'image_multi_select';
+                }
+                if (isset($saved_field['options'], $default_field['options'])
+                    && is_array($saved_field['options']) && is_array($default_field['options'])) {
+                    $default_options = array();
+                    foreach ($default_field['options'] as $default_option) {
+                        $parts = explode('|', (string) $default_option, 3);
+                        if (count($parts) === 3) {
+                            $default_options[$parts[1]] = $parts[2];
+                        }
+                    }
+                    foreach ($saved_field['options'] as &$saved_option) {
+                        $parts = explode('|', (string) $saved_option, 3);
+                        if (count($parts) === 3
+                            && isset($default_options[$parts[1]])
+                            && strpos($parts[2], 'images.unsplash.com/') !== false) {
+                            $saved_option = $parts[0] . '|' . $parts[1] . '|' . $default_options[$parts[1]];
+                        }
+                    }
+                    unset($saved_option);
+                }
+            }
+            unset($saved_field);
+            foreach ($defaults as $default_field) {
+                if (empty($present[$default_field['key']])) {
+                    $fields[] = $default_field;
+                }
+            }
+            update_option(self::FIELDS_KEY, $fields, false);
+            update_option('oria_form_schema_version', 3, false);
         }
 
         $fields = array_values(array_filter($fields, 'is_array'));
