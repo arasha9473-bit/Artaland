@@ -218,7 +218,7 @@ final class ORIA_Frontend
                         <div class="oria-customer-tools" data-customer-tools hidden>
                             <section class="oria-tracking-card">
                                 <div class="oria-customer-tools-heading"><h4>پیگیری درخواست شما</h4><span>لینک اختصاصی و محرمانه</span></div>
-                                <p>این لینک را ذخیره کنید تا بعداً بدون ثبت دوباره اطلاعات، وضعیت درخواست و گزارش ارزیابی را ببینید.</p>
+                                <p>این لینک را ذخیره کنید تا بعداً وضعیت درخواست و گزارش را ببینید. لینک مانند کلید دسترسی به درخواست شماست؛ آن را فقط با افراد مورد اعتماد به اشتراک بگذارید.</p>
                                 <div class="oria-tracking-controls">
                                     <input type="text" data-tracking-url readonly aria-label="لینک اختصاصی پیگیری درخواست">
                                     <button type="button" class="oria-button oria-button-primary" data-copy-tracking>کپی لینک پیگیری</button>
@@ -230,6 +230,7 @@ final class ORIA_Frontend
                             <section class="oria-request-progress">
                                 <h4>آخرین وضعیت درخواست</h4>
                                 <p data-request-status role="status" aria-live="polite">در حال دریافت وضعیت...</p>
+                                <button type="button" class="oria-button oria-button-ghost" data-refresh-status>به‌روزرسانی وضعیت</button>
                                 <ol class="oria-status-steps" data-request-timeline>
                                     <li data-status-step="submitted">درخواست ثبت شد</li>
                                     <li data-status-step="contacted">تماس کارشناسان</li>
