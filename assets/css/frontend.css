@@ -276,3 +276,33 @@
 @media print {
     .oria-supplementary-upload { display: none !important; }
 }
+
+
+/* Artaland visual refresh */
+.oria-app { --oria-ink:#17221b; --oria-muted:#718078; background:#f3f5f1; padding:clamp(12px,3vw,32px); color:var(--oria-ink); }
+.oria-shell { max-width:1080px; margin:0 auto; overflow:hidden; border:1px solid #e2e8e1; border-radius:24px; background:#fff; box-shadow:0 24px 70px rgba(20,37,27,.09); }
+.oria-hero { position:relative; min-height:260px; padding:clamp(25px,5vw,54px); background:radial-gradient(circle at 12% 80%,rgba(201,166,70,.22),transparent 34%),linear-gradient(125deg,#101a14 0%,#1d3829 65%,#244a36 100%); }
+.oria-brand-mark { width:38px;height:38px;border:1px solid rgba(201,166,70,.7);border-radius:12px;display:grid;place-items:center;background:rgba(201,166,70,.12);color:#e3c46f;font-weight:900; }
+.oria-brand-name { color:#fff;letter-spacing:.08em;font-weight:800; }
+.oria-brand-name i { display:block;margin-top:3px;color:#cbb36c;font-size:9px;font-style:normal;letter-spacing:.16em; }
+.oria-hero-copy { position:relative;z-index:1;max-width:650px;margin-top:40px; }
+.oria-eyebrow,.oria-kicker { color:#d7bd71;letter-spacing:.12em;font-size:10px;font-weight:800; }
+.oria-hero-copy h2 { color:#fff;font-size:clamp(27px,4vw,42px);line-height:1.45;font-weight:850; }
+.oria-hero-copy h2 em { color:#e1c36f;font-style:normal; }
+.oria-hero-copy p { max-width:560px;color:rgba(255,255,255,.74);font-size:13px;line-height:2.1; }
+.oria-hero-orbit { opacity:.25; }
+.oria-content { padding:clamp(18px,4vw,42px); }
+.oria-progress { max-width:650px;margin:0 auto 34px; }
+.oria-progress-step b { width:34px;height:34px;border-radius:12px;background:#eef2ed;color:#66756a; }
+.oria-progress-step.is-active b,.oria-progress-step.is-complete b { background:var(--oria-green);color:#fff;box-shadow:0 5px 14px rgba(8,122,85,.2); }
+.oria-stage { max-width:760px;margin:0 auto; }
+.oria-section-heading h3 { font-size:clamp(20px,3vw,27px); }
+.oria-field-grid { gap:18px; }
+.oria-field { gap:9px;font-size:12px; }
+.oria-field input,.oria-field textarea,.oria-field select { min-height:50px;border-radius:12px;border-color:#e3e9e3;background:#fbfcfa; }
+.oria-upload-block,.oria-preferences { border-radius:16px;background:#fafbf9; }
+.oria-dropzone { border:1px dashed #cbd8cc;border-radius:14px;background:#f5f8f4; }
+.oria-button { min-height:49px;border-radius:12px; }
+.oria-button-primary { background:linear-gradient(110deg,#d9bc67,#c39a35); }
+.oria-alert { border-radius:12px; }
+@media(max-width:640px){.oria-app{padding:0}.oria-shell{border-radius:0;border-left:0;border-right:0}.oria-hero{min-height:230px}.oria-field-grid{grid-template-columns:1fr}.oria-otp-panel{grid-template-columns:1fr}.oria-actions{flex-wrap:wrap}.oria-actions .oria-button{width:100%}}
