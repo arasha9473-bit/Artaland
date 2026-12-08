@@ -45,6 +45,10 @@ final class ORIA_Frontend
         $gold = sanitize_hex_color($settings['theme_gold']) ? $settings['theme_gold'] : '#C9A646';
         $black = sanitize_hex_color($settings['theme_black']) ? $settings['theme_black'] : '#111714';
         $green = sanitize_hex_color($settings['theme_green']) ? $settings['theme_green'] : '#087A55';
+        $contact_box_enabled = !empty($settings['contact_box_enabled']);
+        $contact_title = isset($settings['contact_title']) ? $settings['contact_title'] : 'برای ادامه مسیر بازسازی، با مشاور آرتالند در ارتباط باشید';
+        $contact_description = isset($settings['contact_description']) ? $settings['contact_description'] : '';
+        $contact_methods = ORIA_Settings::contact_methods();
         self::enqueue_assets();
 
         ob_start();
@@ -117,19 +121,19 @@ final class ORIA_Frontend
                             <div class="oria-property-type-grid">
                                 <label class="oria-property-card">
                                     <input type="radio" name="project_type" value="office">
-                                    <span class="oria-property-image"><span class="oria-photo-tile" data-photo-slot="0" role="img" aria-label="فضای داخلی دفتر کار"></span></span>
+                                    <span class="oria-property-image"><img src="<?php echo esc_url(ORIA_URL . "assets/images/photos/office-open-plan.webp"); ?>" alt="فضای داخلی دفتر کار مدرن" loading="eager" decoding="async"></span>
                                     <span class="oria-property-card-copy"><strong>دفتر کار و فضای شرکتی</strong><small>اتاق کار، فضای تیمی، مدیریت، جلسه و پذیرش</small></span>
                                     <span class="oria-property-check">✓</span>
                                 </label>
                                 <label class="oria-property-card">
                                     <input type="radio" name="project_type" value="administrative_building">
-                                    <span class="oria-property-image"><span class="oria-photo-tile" data-photo-slot="5" role="img" aria-label="ساختمان اداری"></span></span>
+                                    <span class="oria-property-image"><img src="<?php echo esc_url(ORIA_URL . "assets/images/photos/building-exterior.webp"); ?>" alt="نمای مدرن ساختمان اداری" loading="eager" decoding="async"></span>
                                     <span class="oria-property-card-copy"><strong>ساختمان اداری</strong><small>لابی، مشاعات، طبقات، راهروها و نمای ساختمان</small></span>
                                     <span class="oria-property-check">✓</span>
                                 </label>
                                 <label class="oria-property-card">
                                     <input type="radio" name="project_type" value="residential_apartment">
-                                    <span class="oria-property-image"><span class="oria-photo-tile" data-photo-slot="3" role="img" aria-label="فضای داخلی آپارتمان مسکونی"></span></span>
+                                    <span class="oria-property-image"><img src="<?php echo esc_url(ORIA_URL . "assets/images/photos/apartment-living.webp"); ?>" alt="فضای داخلی آپارتمان مسکونی مدرن" loading="eager" decoding="async"></span>
                                     <span class="oria-property-card-copy"><strong>آپارتمان مسکونی</strong><small>پذیرایی، آشپزخانه، اتاق‌ها، سرویس و بالکن</small></span>
                                     <span class="oria-property-check">✓</span>
                                 </label>
@@ -208,13 +212,20 @@ final class ORIA_Frontend
                             </div>
                             <small class="oria-tracking-feedback" data-tracking-feedback role="status" aria-live="polite"></small>
                         </section>
-                        <div class="oria-analysis-state" data-analysis-state role="status" aria-live="polite">ارزیابی اختصاصی پروژه شما در حال آماده‌سازی است.</div>
-                        <div class="oria-analysis-progress" data-analysis-progress aria-label="مراحل ارزیابی">
-                            <div class="oria-analysis-step is-active" data-analysis-step="1"><span>۱</span><strong>بررسی درخواست</strong></div>
-                            <div class="oria-analysis-step" data-analysis-step="2"><span>۲</span><strong>تحلیل تصاویر و فضا</strong></div>
-                            <div class="oria-analysis-step" data-analysis-step="3"><span>۳</span><strong>تدوین پیشنهادها</strong></div>
-                        </div>
-                        <p class="oria-analysis-wait-note" data-analysis-wait-note>گزارش شما شامل بررسی شرایط فضا، اولویت‌های بهسازی و پیشنهادهای متناسب با نوع پروژه است. وضعیت ارزیابی به‌صورت خودکار به‌روزرسانی می‌شود.</p>
+                        <section class="oria-analysis-wait" data-analysis-wait role="status" aria-live="polite">
+                            <div class="oria-spinner-wrap" aria-hidden="true">
+                                <span class="oria-spinner-orbit"></span>
+                                <span class="oria-spinner-core"></span>
+                                <span class="oria-spinner-spark">A</span>
+                            </div>
+                            <div class="oria-analysis-wait-copy">
+                                <span class="oria-analysis-overline">ARTALAND · SMART ASSESSMENT</span>
+                                <h4>در حال تجزیه و تحلیل داده‌های پروژه شما</h4>
+                                <p data-analysis-state>تصاویر و اطلاعات پروژه در حال بررسی هستند تا گزارش اختصاصی شما آماده شود.</p>
+                                <div class="oria-thinking-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+                                <small>در حال بررسی تصاویر، چیدمان، نورپردازی و تدوین پیشنهادهای متناسب با پروژه</small>
+                            </div>
+                        </section>
                         <section class="oria-customer-report" data-customer-report hidden>
                             <div class="oria-customer-report-head">
                                 <div><span class="oria-kicker">ARTALAND · MIXED ASSESSMENT</span><h4>ارزیابی اولیه پروژه شما</h4></div>
@@ -223,7 +234,29 @@ final class ORIA_Frontend
                             <div data-report-body></div>
                             <p class="oria-report-note">این گزارش ارزیابی اولیه بر اساس تصاویر و اطلاعات ثبت‌شده است و جایگزین بازدید فنی، نقشه اجرایی یا برآورد قیمت نیست. پیشنهاد طراحی اختصاصی و مراحل اجرایی پس از بررسی کارشناسی ارائه می‌شود.</p>
                         </section>
-                        <div class="oria-analysis-actions"><button type="button" class="oria-button oria-button-ghost" data-check-report hidden>بررسی دوباره گزارش</button></div>
+                        <?php if ($contact_box_enabled) : ?>
+                            <section class="oria-consultant-contact" data-customer-contact hidden>
+                                <div class="oria-consultant-contact-copy">
+                                    <span class="oria-kicker">ARTALAND · CONSULTATION</span>
+                                    <h4><?php echo esc_html($contact_title); ?></h4>
+                                    <?php if ($contact_description !== '') : ?><p><?php echo esc_html($contact_description); ?></p><?php endif; ?>
+                                </div>
+                                <?php if (!empty($contact_methods)) : ?>
+                                    <div class="oria-consultant-contact-methods">
+                                        <?php foreach ($contact_methods as $method) : ?>
+                                            <a class="oria-contact-method oria-contact-<?php echo esc_attr($method['type']); ?>" href="<?php echo esc_url($method['href']); ?>"<?php echo !empty($method['external']) ? ' target="_blank" rel="noopener noreferrer"' : ''; ?>>
+                                                <span><?php echo esc_html($method['title']); ?></span>
+                                                <strong><?php echo esc_html($method['button']); ?></strong>
+                                                <small><?php echo esc_html($method['value']); ?></small>
+                                            </a>
+                                        <?php endforeach; ?>
+                                    </div>
+                                <?php else : ?>
+                                    <p class="oria-contact-unconfigured">راه‌های ارتباطی مشاور هنوز در تنظیمات سایت ثبت نشده است.</p>
+                                <?php endif; ?>
+                            </section>
+                        <?php endif; ?>
+                        <div class="oria-analysis-actions"><button type="button" class="oria-button oria-button-ghost" data-check-report hidden>تلاش دوباره برای دریافت گزارش</button></div>
                         <p class="oria-footnote">درخواست شما به تیم آرتالند ارسال شده است. لطفاً شماره پیگیری را برای مراجعات بعدی نگهداری کنید.</p>
                     </section>
                 </div>
