@@ -306,6 +306,18 @@ final class ORIA_Settings
                 $used_keys[] = $key;
                 $raw_options = isset($raw_field['options']) ? sanitize_textarea_field($raw_field['options']) : '';
                 $options = array_values(array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', $raw_options))));
+                if (in_array($type, array('image_select', 'image_multi_select'), true)) {
+                    foreach ($options as &$option_line) {
+                        $parts = explode('|', (string) $option_line, 3);
+                        if (count($parts) !== 3) { continue; }
+                        $image_path = ltrim(trim($parts[2]), '/');
+                        if (strpos($image_path, 'assets/images/') !== 0 || !is_file(ORIA_PATH . $image_path)) {
+                            $image_path = '';
+                        }
+                        $option_line = trim($parts[0]) . '|' . trim($parts[1]) . '|' . $image_path;
+                    }
+                    unset($option_line);
+                }
 
                 $section = isset($raw_field['section']) ? sanitize_key($raw_field['section']) : 'property';
                 $allowed_sections = array('contact', 'property', 'needs', 'preferences', 'extra');
