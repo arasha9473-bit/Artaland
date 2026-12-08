@@ -31,11 +31,11 @@ final class ORIA_Settings
             'sms_otp_body_id' => '',
             'sms_customer_request_enabled' => 0,
             'sms_customer_request_body_id' => '',
-            'sms_customer_request_values' => '{{name}}|{{request_id}}',
+            'sms_customer_request_values' => '{{name}};{{request_id}}',
             'sms_admin_new_request_enabled' => 0,
             'sms_admin_new_request_body_id' => '',
             'sms_admin_phones' => '',
-            'sms_admin_new_request_values' => '{{name}}|{{phone}}|{{request_id}}',
+            'sms_admin_new_request_values' => '{{name}};{{phone}};{{request_id}}',
             'otp_length' => 6,
             'otp_ttl_minutes' => 5,
             'otp_resend_seconds' => 60,
@@ -193,11 +193,11 @@ final class ORIA_Settings
             $settings['sms_otp_body_id'] = isset($_POST['sms_otp_body_id']) ? absint(wp_unslash($_POST['sms_otp_body_id'])) : '';
             $settings['sms_customer_request_enabled'] = !empty($_POST['sms_customer_request_enabled']) ? 1 : 0;
             $settings['sms_customer_request_body_id'] = isset($_POST['sms_customer_request_body_id']) ? absint(wp_unslash($_POST['sms_customer_request_body_id'])) : '';
-            $settings['sms_customer_request_values'] = isset($_POST['sms_customer_request_values']) ? sanitize_text_field(wp_unslash($_POST['sms_customer_request_values'])) : '{{name}}|{{request_id}}';
+            $settings['sms_customer_request_values'] = isset($_POST['sms_customer_request_values']) ? sanitize_text_field(wp_unslash($_POST['sms_customer_request_values'])) : '{{name}};{{request_id}}';
             $settings['sms_admin_new_request_enabled'] = !empty($_POST['sms_admin_new_request_enabled']) ? 1 : 0;
             $settings['sms_admin_new_request_body_id'] = isset($_POST['sms_admin_new_request_body_id']) ? absint(wp_unslash($_POST['sms_admin_new_request_body_id'])) : '';
             $settings['sms_admin_phones'] = isset($_POST['sms_admin_phones']) ? sanitize_textarea_field(wp_unslash($_POST['sms_admin_phones'])) : '';
-            $settings['sms_admin_new_request_values'] = isset($_POST['sms_admin_new_request_values']) ? sanitize_text_field(wp_unslash($_POST['sms_admin_new_request_values'])) : '{{name}}|{{phone}}|{{request_id}}';
+            $settings['sms_admin_new_request_values'] = isset($_POST['sms_admin_new_request_values']) ? sanitize_text_field(wp_unslash($_POST['sms_admin_new_request_values'])) : '{{name}};{{phone}};{{request_id}}';
             $settings['otp_length'] = 6;
             $settings['otp_ttl_minutes'] = self::bounded_int('otp_ttl_minutes', 5, 1, 15);
             $settings['otp_resend_seconds'] = self::bounded_int('otp_resend_seconds', 60, 30, 600);
