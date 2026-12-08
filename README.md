@@ -4,14 +4,14 @@ Standalone WordPress plugin for office renovation lead capture, customer managem
 
 ## Current release
 
-**0.9.6 — Customer/admin report links, local-only illustrations, cache-safe report delivery, and architecture form refinements**
+**0.9.7 — Photographic visual cards, detailed architectural assessments, and improved customer report delivery**
 
 ### Included
 - Standalone WordPress plugin bootstrap and versioned custom tables.
 - Admin dashboard with separate Customers, Requests, and SMS Logs pages.
 - Configurable form fields by section (contact, property, needs, preferences, extra notes) and property scope (office, administrative building, residential apartment): add, edit, enable/disable, delete, and reorder.
-- Visual choice fields with local image cards; all built-in property/space/style illustrations are bundled under assets/images and do not rely on external image hosts. Option rows support label|value|image_url, and custom visual options accept only files packaged within assets/images; external image URLs are discarded.
-- Existing default Unsplash option URLs are migrated to bundled local illustrations when form schema version 3/4 is applied. Form administrators can only reference existing local files inside assets/images; remote image URLs are removed.
+- Visual choice fields with local image cards; built-in property/space/style selections now use bundled local photographic atlas crops, while all asset delivery remains on the plugin host and does not rely on external image servers. Option rows support label|value|image_url, and custom visual options accept only files packaged within assets/images; external image URLs are discarded.
+- Form schema v5 migrates built-in visual options to the bundled local photo atlas; multi-select image options preserve their image references in the public form configuration. Form administrators can only reference existing local files inside assets/images; remote image URLs are removed.
 - A five-step customer wizard for office/workplace, administrative buildings, and residential apartments, with property-specific architecture questions and inline supplementary notes.
 - Settings for general behavior, MelliPayamak, AI providers, and privacy.
 - MelliPayamak REST adapter for approved pattern messages only.
@@ -42,6 +42,14 @@ Standalone WordPress plugin for office renovation lead capture, customer managem
 - WordPress 6.4+
 - PHP 8.2+
 - MySQL 5.7+ or MariaDB 10.4+
+
+
+### 0.9.7 changes
+- Corrected the PHP output for the three main project-type photo cards and fixed image parsing for multi-select fields.
+- Consolidated submission consent into one required agreement to Artaland's terms and privacy policy; server-side request records keep analysis enabled after this agreement.
+- Reworked customer-facing progress messages and status polling, including explicit handling for unknown, queued, failed, and completed-but-not-yet-retrievable report states.
+- Expanded the AI assessment schema with design diagnosis, per-zone assessments, material palette, implementation phases, and richer recommendation details.
+- Added checks so the request is not marked completed unless the completed report has been persisted successfully.
 
 ## Installation
 
