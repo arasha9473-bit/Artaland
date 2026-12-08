@@ -28,10 +28,14 @@ final class ORIA_OTP_Service
         $public_fields = array();
         foreach ($fields as $field) {
             if (empty($field['key']) || empty($field['label'])) { continue; }
+            $scope = isset($field['project_types']) && is_array($field['project_types']) ? array_values(array_map('sanitize_key', $field['project_types'])) : array('all');
+            $section = isset($field['section']) ? sanitize_key($field['section']) : 'property';
             $public_fields[] = array(
                 'key' => sanitize_key($field['key']),
                 'label' => sanitize_text_field($field['label']),
                 'type' => sanitize_key($field['type']),
+                'section' => $section,
+                'project_types' => $scope,
                 'required' => !empty($field['required']),
                 'options' => isset($field['options']) && is_array($field['options']) ? array_values(array_map('sanitize_text_field', $field['options'])) : array(),
             );
