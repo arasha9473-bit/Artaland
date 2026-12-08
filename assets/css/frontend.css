@@ -477,7 +477,7 @@
 
 
 /* Bundled photographic atlas: each choice displays one local crop. */
-.oria-photo-tile { display:block; width:100%; height:100%; min-height:112px; background-image:url("../images/artaland-interior-atlas.webp"); background-size:300% 200%; background-repeat:no-repeat; background-color:#e9eee9; }
+.oria-photo-tile { display:block; width:100%; height:100%; min-height:112px; background-image:url("../images/artaland-interior-atlas.svg"); background-size:300% 200%; background-repeat:no-repeat; background-color:#e9eee9; }
 .oria-photo-tile[data-photo-slot="0"], .oria-photo-slot-0 { background-position:0 0; }
 .oria-photo-tile[data-photo-slot="1"], .oria-photo-slot-1 { background-position:50% 0; }
 .oria-photo-tile[data-photo-slot="2"], .oria-photo-slot-2 { background-position:100% 0; }
