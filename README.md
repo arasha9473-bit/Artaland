@@ -4,7 +4,7 @@ Standalone WordPress plugin for office renovation lead capture, customer managem
 
 ## Current release
 
-**0.5.0 — Customer tracking portal and direct follow-up**
+**0.6.0 — Customer supplemental images and privacy-safe uploads**
 
 ### Included
 - Standalone WordPress plugin bootstrap and versioned custom tables.
@@ -15,7 +15,8 @@ Standalone WordPress plugin for office renovation lead capture, customer managem
 - OTP send and verify routes with hashed OTPs, challenge tokens, one-time verification tokens, expiry, attempt limits, and basic rate limiting.
 - Persian RTL multi-step frontend via shortcode `[office_renovation_assistant]`.
 - Three-color theme (gold, black, royal green) with admin color controls.
-- Request creation requires a verified mobile token, privacy consent, and 1–3 valid project images.
+- Request creation requires a verified mobile token, privacy consent, and 1–3 valid initial project images.
+- Customers can add up to three supplemental images later from their private tracking page (six images total per request); each additional upload batch accepts up to three images.
 - Private image storage with admin-only viewing and EXIF stripping when GD is available.
 - Request detail screen with private image previews, sales status, assignee, internal notes, and activity history.
 - Search and pagination for customer and request admin tables.
@@ -26,6 +27,7 @@ Standalone WordPress plugin for office renovation lead capture, customer managem
 - Personal customer tracking link that can be copied/shared and reopened later to restore request progress and the Mixed report without re-entering contact or project details.
 - Customer-facing request timeline showing submitted, contacted, site-visit, and proposal stages.
 - Secure customer follow-up form for sending a message (up to 1,200 characters) or choosing a preferred callback window; submissions are rate-limited and appear in the request activity history.
+- Supplemental customer images are stored privately, labeled in the admin request detail, rate-limited, and deliberately excluded from all AI analysis runs; they are for human review by the Artaland team.
 - Internal-only lead-priority score (never returned to customers) based on declared project size, budget range, renovation scope, preferred timing, and form completeness.
 - Customer and request records are created transactionally.
 - Optional pattern notification to customer after successful request registration.
@@ -158,6 +160,12 @@ GET /requests/{id}/status?request_token=...
 
 The request_token is returned once by the create-request endpoint. Only its HMAC hash is stored in the database.
 
+### Add supplemental project images
+
+POST /requests/{id}/images
+
+Send `multipart/form-data` with one to three files named `images[0]`, `images[1]`, and `images[2]`, and include the private request token in the `X-ORIA-Request-Token` header. A request can contain at most six images total: up to three during initial submission and up to three supplemental images. Each image must be JPG, PNG, or WEBP and no larger than 8 MB. The endpoint locks the request during the capacity check, accepts at most three upload batches per hour, and records the upload in the request activity history. Supplemental images are private and are never sent to an AI provider; they are provided for human review by the Artaland team.
+
 ### Read the Mixed report
 
 GET /requests/{id}/report
@@ -204,7 +212,7 @@ The shortcode renders a responsive Persian RTL application with a deep black/cha
 ## Product decisions
 
 - Office/workplace renovation audience.
-- Maximum three images per request.
+- Maximum three initial images plus three supplemental images per request (six total). Supplemental images are for human review only and are excluded from AI image processing.
 - Mixed report, with detailed design and commercial proposal handled by the sales/design team.
 - Phone verification before request submission and analysis.
 - Pattern-only SMS for OTP and operational notifications.
@@ -218,7 +226,8 @@ The shortcode renders a responsive Persian RTL application with a deep black/cha
 3. Dynamic frontend, private image upload, and request detail screens.
 4. Vision provider integration and validated Mixed report.
 5. Customer tracking portal, request progress timeline, and secure customer follow-up.
-6. Portfolio matching, sales workflow, security hardening, and release packaging.
+6. Customer supplemental image uploads with private storage and explicit exclusion from AI processing.
+7. Portfolio matching, sales workflow, security hardening, and release packaging.
 
 ## Security notes
 
