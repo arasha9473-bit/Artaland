@@ -4,13 +4,14 @@ Standalone WordPress plugin for office renovation lead capture, customer managem
 
 ## Current release
 
-**0.9.0 — Property-specific renovation wizard, visual choices, configurable field sections, and GapGPT Vision integration**
+**0.9.1 — Customer report tracking links, bundled local illustrations, report delivery fix, and GapGPT Vision integration**
 
 ### Included
 - Standalone WordPress plugin bootstrap and versioned custom tables.
 - Admin dashboard with separate Customers, Requests, and SMS Logs pages.
 - Configurable form fields by section (contact, property, needs, preferences, extra notes) and property scope (office, administrative building, residential apartment): add, edit, enable/disable, delete, and reorder.
-- Visual choice fields with image cards; option rows support label|value|image_url.
+- Visual choice fields with local image cards; all built-in property/space/style illustrations are bundled under assets/images and do not rely on external image hosts. Option rows support label|value|image_url, and custom administrators may provide their own image URLs.
+- Existing default Unsplash option URLs are migrated to bundled local illustrations when form schema version 3 is applied.
 - A five-step customer wizard for office/workplace, administrative buildings, and residential apartments, with property-specific architecture questions and inline supplementary notes.
 - Settings for general behavior, MelliPayamak, AI providers, and privacy.
 - MelliPayamak REST adapter for approved pattern messages only.
@@ -25,8 +26,9 @@ Standalone WordPress plugin for office renovation lead capture, customer managem
 - Consent-gated vision analysis through GapGPT's OpenAI-compatible Chat Completions API (default model gpt-4o-mini), with optional legacy Groq/Gemini providers.
 - Background analysis queue, bounded retry for temporary provider/network errors, run history, and manual rerun from the request detail page.
 - Validated Persian Mixed report with visual observations, strengths, opportunities, recommendations, style direction, next steps, and site-visit questions.
-- Secure customer report endpoint protected by a unique, unguessable per-request token; customer receives the Mixed assessment in the same submission flow and can print/save it as PDF.
-- The customer-facing success screen is focused on request confirmation and the AI assessment; it omits separate status, callback/follow-up, and supplemental image panels.
+- Secure customer report endpoint protected by a unique, unguessable per-request token; the customer receives a visible copyable tracking link after submission, can reopen the report page later, and can print/save the Mixed assessment as PDF.
+- Public report responses are marked private/no-store; the endpoint finds the latest successful analysis report so later failed attempts cannot hide an already completed report.
+- The customer-facing success screen includes the private tracking link and analysis result, and omits separate status, callback/follow-up, and supplemental image panels.
 - Internal-only lead-priority score (never returned to customers) based on declared project size, budget range, renovation scope, preferred timing, and form completeness.
 - Customer and request records are created transactionally.
 - Optional pattern notification to customer after successful request registration.
@@ -94,6 +96,10 @@ Credentials may be defined in wp-config.php to avoid storing them in the WordPre
     define('ORIA_MELIPAYAMAK_PASSWORD', 'your-webservice-password');
 
 Constants override credentials entered in the settings screen.
+
+## Customer tracking link
+
+After submission the customer receives a private link on the success screen. It contains the request number and a 256-bit random access token in the URL fragment; the token is not sent to the web server on ordinary page loads. The frontend uses it to fetch the report from the authenticated-by-token REST endpoint. The customer should save the link privately and avoid forwarding it to untrusted people.
 
 ## GapGPT AI setup
 
