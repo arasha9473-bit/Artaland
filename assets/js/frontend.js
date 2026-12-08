@@ -486,6 +486,9 @@
             var baseUrl = window.location.href.split('#')[0];
             var trackingUrl = baseUrl + '#oria-request=' + currentRequestId + '.' + currentRequestToken;
             urlField.value = trackingUrl;
+            if (window.history && window.history.replaceState) {
+                window.history.replaceState(null, document.title, trackingUrl);
+            }
             tools.hidden = false;
         }
 
