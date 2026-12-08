@@ -22,6 +22,7 @@ define('ORIA_DB_VERSION', '1.3.0');
 
 require_once ORIA_PATH . 'includes/class-database.php';
 require_once ORIA_PATH . 'includes/class-settings.php';
+require_once ORIA_PATH . 'includes/class-contact-settings.php';
 require_once ORIA_PATH . 'includes/class-activator.php';
 require_once ORIA_PATH . 'includes/class-admin.php';
 require_once ORIA_PATH . 'includes/class-sms-provider.php';
