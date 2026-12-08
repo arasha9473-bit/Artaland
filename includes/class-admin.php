@@ -481,6 +481,9 @@ final class ORIA_Admin
         ));
         if (!$row) { wp_die('درخواست پیدا نشد.', 404); }
 
+        $page_url = self::customer_form_page_url();
+        if (!$page_url) { wp_die('برای ساخت لینک، ابتدا یک برگه منتشرشده شامل کد کوتاه [office_renovation_assistant] ایجاد کنید.', 400); }
+
         try {
             $token = bin2hex(random_bytes(32));
         } catch (Exception $e) {
@@ -496,8 +499,6 @@ final class ORIA_Admin
         );
         if ($updated === false) { wp_die('ذخیره لینک اختصاصی انجام نشد.', 500); }
 
-        $page_url = self::customer_form_page_url();
-        if (!$page_url) { wp_die('برای ساخت لینک، ابتدا یک برگه منتشرشده شامل کد کوتاه [office_renovation_assistant] ایجاد کنید.', 400); }
         $tracking_url = $page_url . '#oria-request=' . $request_id . '.' . $token;
         $transient_key = 'oria_admin_tracking_link_' . get_current_user_id() . '_' . $request_id;
         set_transient($transient_key, $tracking_url, 30 * MINUTE_IN_SECONDS);
