@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Office Renovation AI
  * Description: دستیار هوشمند دریافت و مدیریت درخواست‌های بازسازی فضاهای اداری.
- * Version: 0.7.0
+ * Version: 0.8.0
  * Requires at least: 6.4
  * Requires PHP: 8.2
  * Author: Artaland
@@ -14,7 +14,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('ORIA_VERSION', '0.7.0');
+define('ORIA_VERSION', '0.8.0');
 define('ORIA_FILE', __FILE__);
 define('ORIA_PATH', plugin_dir_path(__FILE__));
 define('ORIA_URL', plugin_dir_url(__FILE__));
