@@ -246,6 +246,9 @@ final class ORIA_Admin
         echo '</dl></section>';
 
         echo '<section class="oria-admin-panel"><h2>مشخصات پروژه</h2><dl class="oria-detail-list">';
+        $project_type_labels = array('office' => 'دفتر کار و فضای شرکتی', 'administrative_building' => 'ساختمان اداری', 'residential_apartment' => 'آپارتمان مسکونی');
+        $project_type_label = isset($project_type_labels[$row->project_type]) ? $project_type_labels[$row->project_type] : 'پروژه نوسازی';
+        self::detail_item('نوع پروژه', $project_type_label);
         foreach ($form_data as $key => $value) {
             $label = isset($field_labels[$key]) ? $field_labels[$key] : $key;
             if (is_array($value)) { $value = implode('، ', array_map('sanitize_text_field', $value)); }
