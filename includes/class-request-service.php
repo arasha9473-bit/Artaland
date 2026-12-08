@@ -40,6 +40,16 @@ final class ORIA_Request_Service
             return new WP_Error('oria_invalid_request', 'نام، شماره موبایل و اطلاعات پروژه را کامل وارد کنید.', array('status' => 400));
         }
 
+        // Basic public-endpoint abuse protection, keyed by a salted IP hash.
+        $client_ip = isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])) : 'unknown';
+        $ip_hash = hash_hmac('sha256', $client_ip, wp_salt('logged_in'));
+        $rate_key = 'oria_req_create_' . substr($ip_hash, 0, 32);
+        $rate_count = (int) get_transient($rate_key);
+        if ($rate_count >= 10) {
+            return new WP_Error('oria_request_rate_limit', 'تعداد درخواست‌های ثبت پروژه از این اتصال بیش از حد مجاز است. بعداً دوباره تلاش کنید.', array('status' => 429));
+        }
+        set_transient($rate_key, $rate_count + 1, HOUR_IN_SECONDS);
+
         if (empty($request['privacy_consent'])) {
             return new WP_Error('oria_privacy_consent_required', 'برای ثبت درخواست باید با سیاست حریم خصوصی موافقت کنید.', array('status' => 400));
         }
@@ -258,6 +268,9 @@ final class ORIA_Request_Service
                     }
                     break;
                 case 'checkbox':
+                    if (!empty($field['required']) && empty($raw)) {
+                        return new WP_Error('oria_required_checkbox', 'برای فیلد «' . sanitize_text_field($field['label']) . '» باید گزینه را انتخاب کنید.', array('status' => 400));
+                    }
                     $value = !empty($raw) ? 1 : 0;
                     break;
                 default:

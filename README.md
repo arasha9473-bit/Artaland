@@ -47,6 +47,10 @@ The REST request sends username, password, text, to, and bodyId. TLS certificate
 
 For multi-variable patterns, configure the separator to match the exact convention accepted by your panel's approved template. The default is |. The official SDK documents the REST operation and parameters but does not define a universal separator for every template; verify the convention with the approved pattern in your account before enabling notifications.
 
+### Test a pattern from WordPress Admin
+
+After saving SMS settings, use the **آزمایش ارسال پترن** form on the same settings page. Enter a test mobile number, the approved Body ID, and the pattern values in exact order, separated using the configured delimiter. The action is admin-only, rate-limited, uses the same pattern-only API, and is recorded in SMS Logs as `manual_test`.
+
 ### Supported notification placeholders
 
 - {{name}}

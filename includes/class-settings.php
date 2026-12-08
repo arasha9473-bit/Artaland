@@ -11,6 +11,7 @@ final class ORIA_Settings
     public static function init()
     {
         add_action('admin_post_oria_save_settings', array(__CLASS__, 'handle_save'));
+        add_action('admin_post_oria_send_test_pattern', array(__CLASS__, 'handle_test_pattern'));
     }
 
     public static function default_settings()
@@ -237,6 +238,14 @@ final class ORIA_Settings
         if (isset($_GET['oria_saved']) && sanitize_text_field(wp_unslash($_GET['oria_saved'])) === '1') {
             echo '<div class="notice notice-success is-dismissible"><p>تنظیمات ذخیره شد.</p></div>';
         }
+        if (isset($_GET['oria_sms_test'])) {
+            $test_status = sanitize_key(wp_unslash($_GET['oria_sms_test']));
+            if ($test_status === 'sent') {
+                echo '<div class="notice notice-success is-dismissible"><p>درخواست ارسال پترن آزمایشی توسط ملی پیامک پذیرفته شد. تحویل نهایی به گوشی را از گزارش پیامک بررسی کنید.</p></div>';
+            } elseif ($test_status === 'failed') {
+                echo '<div class="notice notice-error is-dismissible"><p>ارسال پترن آزمایشی انجام نشد. تنظیمات درگاه، شناسه پترن و گزارش پیامک‌ها را بررسی کنید.</p></div>';
+            }
+        }
 
         echo '<nav class="nav-tab-wrapper">';
         foreach ($tabs as $slug => $label) {
@@ -323,6 +332,71 @@ final class ORIA_Settings
 
         submit_button('ذخیره تنظیمات');
         echo '</form>';
+
+        if ($tab === 'sms') {
+            self::render_sms_test_form();
+        }
+    }
+
+    private static function render_sms_test_form()
+    {
+        $separator = self::get('sms_pattern_separator', '|');
+        echo '<hr><h2>آزمایش ارسال پترن</h2>';
+        echo '<p class="description">برای اطمینان از شناسه پترن و ترتیب متغیرها، پیام آزمایشی را فقط به شماره‌ای که وارد می‌کنید بفرستید. این ابزار نیز فقط از ارسال پترنی استفاده می‌کند و قبل از ارسال، درگاه باید فعال باشد.</p>';
+        echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
+        echo '<input type="hidden" name="action" value="oria_send_test_pattern">';
+        wp_nonce_field('oria_send_test_pattern');
+        echo '<table class="form-table"><tbody>';
+        echo '<tr><th scope="row"><label for="oria_test_phone">شماره موبایل آزمایشی</label></th><td><input class="regular-text" id="oria_test_phone" name="test_phone" inputmode="tel" required placeholder="09123456789"></td></tr>';
+        echo '<tr><th scope="row"><label for="oria_test_body_id">شناسه پترن تأییدشده</label></th><td><input type="number" min="1" id="oria_test_body_id" name="test_body_id" required></td></tr>';
+        echo '<tr><th scope="row"><label for="oria_test_values">مقادیر متغیرهای الگو به ترتیب</label></th><td><input class="large-text" id="oria_test_values" name="test_values" required placeholder="مقدار اول' . esc_attr($separator) . 'مقدار دوم"><p class="description">جداکننده انتخاب‌شده: ' . esc_html($separator) . ' — دقیقاً مطابق تعداد و ترتیب متغیرهای پترن وارد کنید؛ حداکثر ۵ متغیر.</p></td></tr>';
+        echo '</tbody></table>';
+        submit_button('ارسال پیام آزمایشی', 'secondary');
+        echo '</form>';
+    }
+
+    public static function handle_test_pattern()
+    {
+        if (!current_user_can('manage_options')) {
+            wp_die(esc_html__('شما اجازه انجام این عملیات را ندارید.', 'office-renovation-ai'));
+        }
+
+        check_admin_referer('oria_send_test_pattern');
+
+        $user_id = get_current_user_id();
+        $lock_key = 'oria_sms_test_lock_' . absint($user_id);
+        if (get_transient($lock_key)) {
+            self::redirect_sms_test('failed');
+        }
+        set_transient($lock_key, 1, 30);
+
+        $phone = isset($_POST['test_phone']) ? ORIA_OTP_Service::normalize_phone(wp_unslash($_POST['test_phone'])) : false;
+        $body_id = isset($_POST['test_body_id']) ? absint(wp_unslash($_POST['test_body_id'])) : 0;
+        $raw_values = isset($_POST['test_values']) ? sanitize_text_field(wp_unslash($_POST['test_values'])) : '';
+        $separator = (string) self::get('sms_pattern_separator', '|');
+        if (!in_array($separator, array('|', ';', ',', '،'), true)) {
+            $separator = '|';
+        }
+
+        $values = array_map('trim', explode($separator, $raw_values));
+        if (!$phone || !$body_id || $raw_values === '' || count($values) > 5 || in_array('', $values, true)) {
+            delete_transient($lock_key);
+            self::redirect_sms_test('failed');
+        }
+
+        $result = ORIA_Melipayamak::send_pattern($phone, $values, $body_id, 'manual_test');
+        delete_transient($lock_key);
+        self::redirect_sms_test(is_wp_error($result) ? 'failed' : 'sent');
+    }
+
+    private static function redirect_sms_test($status)
+    {
+        $url = add_query_arg(
+            array('page' => 'oria-settings', 'tab' => 'sms', 'oria_sms_test' => sanitize_key($status)),
+            admin_url('admin.php')
+        );
+        wp_safe_redirect($url);
+        exit;
     }
 
     private static function render_fields_tab()

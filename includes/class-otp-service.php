@@ -74,8 +74,8 @@ final class ORIA_OTP_Service
             return new WP_Error('oria_otp_rate_limit', 'تعداد درخواست‌های دریافت کد بیش از حد مجاز است. بعداً دوباره تلاش کنید.', array('status' => 429));
         }
 
-        $code = (string) random_int(100000, 999999);
         try {
+            $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
             $challenge_token = bin2hex(random_bytes(32));
         } catch (Exception $e) {
             return new WP_Error('oria_random_failed', 'ساخت کد امنیتی ممکن نشد.', array('status' => 500));
@@ -88,13 +88,18 @@ final class ORIA_OTP_Service
         $ttl = max(1, absint($settings['otp_ttl_minutes'])) * MINUTE_IN_SECONDS;
         $expires = gmdate('Y-m-d H:i:s', time() + $ttl);
 
-        $wpdb->update(
-            $otp_table,
-            array('status' => 'superseded'),
-            array('phone' => $phone, 'purpose' => 'request_verification', 'status' => 'pending'),
-            array('%s'),
-            array('%s', '%s', '%s')
-        );
+        // A new code invalidates both pending challenges and verified tokens
+        // that have not yet been consumed.
+        $wpdb->query($wpdb->prepare(
+            "UPDATE {$otp_table}
+             SET status = %s
+             WHERE phone = %s AND purpose = %s AND status IN (%s, %s)",
+            'superseded',
+            $phone,
+            'request_verification',
+            'pending',
+            'verified'
+        ));
 
         $inserted = $wpdb->insert($otp_table, array(
             'phone' => $phone,
@@ -178,11 +183,15 @@ final class ORIA_OTP_Service
             return new WP_Error('oria_random_failed', 'ساخت توکن تأیید ممکن نشد.', array('status' => 500));
         }
 
-        $wpdb->update($table, array(
+        $verified = $wpdb->update($table, array(
             'status' => 'verified',
             'verification_hash' => self::hash_code($verification_token),
             'verified_at' => ORIA_Database::now(),
-        ), array('id' => (int) $row->id), array('%s', '%s', '%s'), array('%d'));
+        ), array('id' => (int) $row->id, 'status' => 'pending'), array('%s', '%s', '%s'), array('%d', '%s'));
+
+        if ($verified !== 1) {
+            return new WP_Error('oria_otp_race', 'این کد قبلاً بررسی شده است؛ کد جدید دریافت کنید.', array('status' => 409));
+        }
 
         return rest_ensure_response(array(
             'success' => true,
