@@ -33,9 +33,9 @@ final class ORIA_Analysis_Engine
             return true;
         }
 
-        $provider = ORIA_Settings::get('ai_provider', 'groq');
-        $key_name = ($provider === 'gemini') ? 'gemini_api_key' : 'ai_api_key';
-        if (!in_array($provider, array('groq', 'gemini'), true) || ORIA_Settings::secret($key_name) === '') {
+        $provider = ORIA_Settings::get('ai_provider', 'gapgpt');
+        $key_name = ($provider === 'gemini') ? 'gemini_api_key' : (($provider === 'gapgpt') ? 'gapgpt_api_key' : 'ai_api_key');
+        if (!in_array($provider, array('gapgpt', 'groq', 'gemini'), true) || ORIA_Settings::secret($key_name) === '') {
             $wpdb->update($table, array('analysis_status' => 'awaiting_configuration'), array('id' => $request_id), array('%s'), array('%d'));
             self::add_event($request_id, 'analysis_waiting_configuration', array('provider' => $provider));
             return new WP_Error('oria_analysis_provider_not_configured', 'سرویس تحلیل هنوز تنظیم نشده است.');
@@ -59,8 +59,8 @@ final class ORIA_Analysis_Engine
         if (!$row) { return new WP_Error('oria_analysis_request_missing', 'درخواست پیدا نشد.'); }
         if (empty($row->ai_processing_consent)) { return new WP_Error('oria_analysis_no_consent', 'مشتری اجازه ارسال تصاویر به سرویس هوش مصنوعی را نداده است.'); }
 
-        $provider = ORIA_Settings::get('ai_provider', 'groq');
-        $key = ($provider === 'gemini') ? 'gemini_api_key' : 'ai_api_key';
+        $provider = ORIA_Settings::get('ai_provider', 'gapgpt');
+        $key = ($provider === 'gemini') ? 'gemini_api_key' : (($provider === 'gapgpt') ? 'gapgpt_api_key' : 'ai_api_key');
         if (ORIA_Settings::secret($key) === '') { return new WP_Error('oria_analysis_key_missing', 'کلید API سرویس هوش مصنوعی تنظیم نشده است.'); }
 
         // Replace any pending automatic run with this explicit manager-triggered rerun.
@@ -108,13 +108,20 @@ final class ORIA_Analysis_Engine
             return;
         }
 
-        $provider = ORIA_Settings::get('ai_provider', 'groq');
-        $model = ($provider === 'gemini')
-            ? ORIA_Settings::get('gemini_model', 'gemini-3.5-flash-lite')
-            : ORIA_Settings::get('ai_model', 'qwen/qwen3.8-27b');
-        $api_key = ORIA_Settings::secret($provider === 'gemini' ? 'gemini_api_key' : 'ai_api_key');
+        $provider = ORIA_Settings::get('ai_provider', 'gapgpt');
+        if ($provider === 'gemini') {
+            $model = ORIA_Settings::get('gemini_model', 'gemini-3.5-flash-lite');
+            $key_name = 'gemini_api_key';
+        } elseif ($provider === 'gapgpt') {
+            $model = ORIA_Settings::get('gapgpt_model', 'gpt-4o-mini');
+            $key_name = 'gapgpt_api_key';
+        } else {
+            $model = ORIA_Settings::get('ai_model', 'qwen/qwen3.8-27b');
+            $key_name = 'ai_api_key';
+        }
+        $api_key = ORIA_Settings::secret($key_name);
 
-        if (!in_array($provider, array('groq', 'gemini'), true) || $api_key === '' || trim((string) $model) === '') {
+        if (!in_array($provider, array('gapgpt', 'groq', 'gemini'), true) || $api_key === '' || trim((string) $model) === '') {
             self::mark_request_failed($request_id);
             self::add_event($request_id, 'analysis_failed', array('reason' => 'provider_not_configured'));
             delete_transient($lock);
@@ -137,7 +144,9 @@ final class ORIA_Analysis_Engine
         $prompt = "اطلاعات فرم پروژه (JSON):\n" . $context . "\n\nتصاویر بارگذاری‌شده را بررسی کنید و گزارش JSON مطابق قرارداد system prompt بسازید. نام یا شماره تماس مشتری در گزارش وارد نشود.";
         $result = ($provider === 'gemini')
             ? self::call_gemini($model, $api_key, $prompt, $media)
-            : self::call_groq($model, $api_key, $prompt, $media);
+            : (($provider === 'gapgpt')
+                ? self::call_gapgpt($model, $api_key, $prompt, $media)
+                : self::call_groq($model, $api_key, $prompt, $media));
         $latency = (int) round((microtime(true) - $started) * 1000);
 
         if (is_wp_error($result)) {
@@ -322,6 +331,61 @@ final class ORIA_Analysis_Engine
         return self::decode_json_text($text);
     }
 
+
+    private static function call_gapgpt($model, $api_key, $prompt, array $images)
+    {
+        $content = array(array('type' => 'text', 'text' => $prompt));
+        foreach ($images as $image) {
+            $content[] = array(
+                'type' => 'image_url',
+                'image_url' => array('url' => 'data:' . $image['mime_type'] . ';base64,' . $image['base64']),
+            );
+        }
+
+        $payload = array(
+            'model' => (string) $model,
+            'messages' => array(
+                array('role' => 'system', 'content' => ORIA_Office_Analysis_Prompt::system()),
+                array('role' => 'user', 'content' => $content),
+            ),
+            'temperature' => 0.2,
+            'max_tokens' => 4200,
+            'response_format' => array('type' => 'json_object'),
+            'stream' => false,
+        );
+
+        $response = wp_remote_post('https://api.gapgpt.app/v1/chat/completions', array(
+            'timeout' => max(30, min(120, absint(ORIA_Settings::get('ai_timeout_seconds', 90)))),
+            'redirection' => 0,
+            'sslverify' => true,
+            'headers' => array(
+                'Authorization' => 'Bearer ' . $api_key,
+                'Content-Type' => 'application/json',
+                'Accept' => 'application/json',
+            ),
+            'body' => wp_json_encode($payload),
+        ));
+        if (is_wp_error($response)) {
+            return new WP_Error('oria_ai_transport', 'ارتباط با API گپ‌جی‌پی‌تی برقرار نشد.');
+        }
+
+        $status = (int) wp_remote_retrieve_response_code($response);
+        $body = json_decode((string) wp_remote_retrieve_body($response), true);
+        if ($status < 200 || $status >= 300) {
+            return self::provider_http_error('gapgpt', $status, $body);
+        }
+
+        $text = isset($body['choices'][0]['message']['content']) ? $body['choices'][0]['message']['content'] : '';
+        if (is_array($text)) {
+            $parts = array();
+            foreach ($text as $part) {
+                if (is_array($part) && isset($part['text'])) { $parts[] = $part['text']; }
+            }
+            $text = implode("\n", $parts);
+        }
+        return self::decode_json_text($text);
+    }
+
     private static function call_gemini($model, $api_key, $prompt, array $images)
     {
         $parts = array(array('text' => ORIA_Office_Analysis_Prompt::system() . "\n\n" . $prompt));
@@ -383,7 +447,7 @@ final class ORIA_Analysis_Engine
         $message = substr($message, 0, 220);
         $safe_code = 'oria_ai_http_' . absint($status);
         if ($provider_code !== '') { $safe_code .= '_' . substr($provider_code, 0, 32); }
-        return new WP_Error($safe_code, 'سرویس ' . ($provider === 'gemini' ? 'Gemini' : 'Groq') . ' خطای HTTP ' . absint($status) . ' برگرداند.', array(
+        return new WP_Error($safe_code, 'سرویس ' . ($provider === 'gemini' ? 'Gemini' : ($provider === 'gapgpt' ? 'GapGPT' : 'Groq')) . ' خطای HTTP ' . absint($status) . ' برگرداند.', array(
             'provider' => sanitize_key($provider),
             'http_status' => absint($status),
             'provider_code' => $provider_code,
