@@ -302,7 +302,8 @@ final class ORIA_Request_Service
         }
 
         $message = isset($request['message']) ? sanitize_textarea_field((string) $request['message']) : '';
-        $length = function_exists('mb_strlen') ? mb_strlen($message, 'UTF-8') : strlen($message);
+        $length = preg_match_all('/./us', $message, $message_chars);
+        if ($length === false) { $length = strlen($message); }
         if ($length > 1200) {
             return new WP_Error('oria_followup_message_too_long', 'متن پیام نباید بیشتر از ۱۲۰۰ نویسه باشد.', array('status' => 400));
         }
@@ -345,7 +346,7 @@ final class ORIA_Request_Service
         set_transient($rate_key, $rate_count + 1, 15 * MINUTE_IN_SECONDS);
         return rest_ensure_response(array(
             'success' => true,
-            'message' => 'پیام شما برای تیم آرتالند ثبت شد. در صورت درخواست تماس، کارشناسان در بازه انتخابی پیگیری می‌کنند.',
+            'message' => 'پیام شما برای تیم آرتالند ثبت شد. در صورت درخواست تماس، کارشناسان پس از بررسی درخواست برای هماهنگی با شما اقدام می‌کنند.',
         ));
     }
 
