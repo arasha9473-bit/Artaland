@@ -1,0 +1,315 @@
+<?php
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+final class ORIA_Settings
+{
+    const OPTION_KEY = 'oria_settings';
+    const FIELDS_KEY = 'oria_form_fields';
+
+    public static function init()
+    {
+        add_action('admin_post_oria_save_settings', array(__CLASS__, 'handle_save'));
+    }
+
+    public static function default_settings()
+    {
+        return array(
+            'form_enabled' => 1,
+            'max_images' => 3,
+            'sms_enabled' => 0,
+            'sms_username' => '',
+            'sms_password' => '',
+            'sms_pattern_code' => '',
+            'sms_sender_number' => '',
+            'otp_length' => 6,
+            'otp_ttl_minutes' => 5,
+            'otp_resend_seconds' => 60,
+            'otp_max_attempts' => 5,
+            'ai_provider' => 'groq',
+            'ai_model' => 'qwen/qwen3.8-27b',
+            'ai_api_key' => '',
+            'gemini_model' => 'gemini-2.5-flash',
+            'gemini_api_key' => '',
+            'image_retention_days' => 90,
+            'incomplete_retention_days' => 30,
+        );
+    }
+
+    public static function default_fields()
+    {
+        return array(
+            array('key' => 'city', 'label' => 'شهر پروژه', 'type' => 'text', 'required' => 1, 'enabled' => 1, 'options' => array()),
+            array('key' => 'area_sqm', 'label' => 'متراژ تقریبی دفتر (مترمربع)', 'type' => 'number', 'required' => 0, 'enabled' => 1, 'options' => array()),
+            array('key' => 'building_age', 'label' => 'سن تقریبی ساختمان', 'type' => 'select', 'required' => 0, 'enabled' => 1, 'options' => array('کمتر از ۵ سال', '۵ تا ۱۰ سال', '۱۰ تا ۲۰ سال', 'بیش از ۲۰ سال', 'نامشخص')),
+            array('key' => 'project_goal', 'label' => 'هدف اصلی از بازسازی', 'type' => 'textarea', 'required' => 1, 'enabled' => 1, 'options' => array()),
+        );
+    }
+
+    public static function all()
+    {
+        $saved = get_option(self::OPTION_KEY, array());
+        return wp_parse_args(is_array($saved) ? $saved : array(), self::default_settings());
+    }
+
+    public static function form_fields($include_disabled = true)
+    {
+        $fields = get_option(self::FIELDS_KEY, self::default_fields());
+        if (!is_array($fields)) {
+            $fields = self::default_fields();
+        }
+
+        if (!$include_disabled) {
+            $fields = array_values(array_filter($fields, function ($field) {
+                return !empty($field['enabled']);
+            }));
+        }
+
+        return $fields;
+    }
+
+    public static function handle_save()
+    {
+        if (!current_user_can('manage_options')) {
+            wp_die(esc_html__('شما اجازه انجام این عملیات را ندارید.', 'office-renovation-ai'));
+        }
+
+        check_admin_referer('oria_save_settings');
+        $tab = isset($_POST['oria_tab']) ? sanitize_key(wp_unslash($_POST['oria_tab'])) : 'general';
+
+        if ($tab === 'fields') {
+            self::save_fields();
+        } else {
+            self::save_settings($tab);
+        }
+
+        wp_safe_redirect(add_query_arg(
+            array('page' => 'oria-settings', 'tab' => $tab, 'oria_saved' => '1'),
+            admin_url('admin.php')
+        ));
+        exit;
+    }
+
+    private static function save_fields()
+    {
+        $raw_fields = isset($_POST['fields']) ? wp_unslash($_POST['fields']) : array();
+        $clean_fields = array();
+        $used_keys = array();
+        $allowed_types = array('text', 'textarea', 'number', 'email', 'tel', 'select', 'checkbox');
+
+        if (is_array($raw_fields)) {
+            foreach ($raw_fields as $raw_field) {
+                if (!is_array($raw_field) || !empty($raw_field['delete'])) {
+                    continue;
+                }
+
+                $key = isset($raw_field['key']) ? sanitize_key($raw_field['key']) : '';
+                $label = isset($raw_field['label']) ? sanitize_text_field($raw_field['label']) : '';
+                $type = isset($raw_field['type']) ? sanitize_key($raw_field['type']) : 'text';
+
+                if ($key === '' || $label === '' || !in_array($type, $allowed_types, true) || in_array($key, $used_keys, true)) {
+                    continue;
+                }
+
+                $used_keys[] = $key;
+                $raw_options = isset($raw_field['options']) ? sanitize_textarea_field($raw_field['options']) : '';
+                $options = array_values(array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', $raw_options))));
+
+                $clean_fields[] = array(
+                    'key' => $key,
+                    'label' => $label,
+                    'type' => $type,
+                    'required' => !empty($raw_field['required']) ? 1 : 0,
+                    'enabled' => !empty($raw_field['enabled']) ? 1 : 0,
+                    'options' => $options,
+                );
+            }
+        }
+
+        update_option(self::FIELDS_KEY, $clean_fields, false);
+    }
+
+    private static function save_settings($tab)
+    {
+        $settings = self::all();
+
+        if ($tab === 'general') {
+            $settings['form_enabled'] = !empty($_POST['form_enabled']) ? 1 : 0;
+            $settings['max_images'] = 3;
+        } elseif ($tab === 'sms') {
+            $settings['sms_enabled'] = !empty($_POST['sms_enabled']) ? 1 : 0;
+            $settings['sms_username'] = isset($_POST['sms_username']) ? sanitize_text_field(wp_unslash($_POST['sms_username'])) : '';
+            $settings['sms_pattern_code'] = isset($_POST['sms_pattern_code']) ? sanitize_text_field(wp_unslash($_POST['sms_pattern_code'])) : '';
+            $settings['sms_sender_number'] = isset($_POST['sms_sender_number']) ? sanitize_text_field(wp_unslash($_POST['sms_sender_number'])) : '';
+            $password = isset($_POST['sms_password']) ? trim((string) wp_unslash($_POST['sms_password'])) : '';
+            if ($password !== '') {
+                $settings['sms_password'] = $password;
+            }
+            $settings['otp_length'] = 6;
+            $settings['otp_ttl_minutes'] = self::bounded_int('otp_ttl_minutes', 5, 1, 15);
+            $settings['otp_resend_seconds'] = self::bounded_int('otp_resend_seconds', 60, 30, 600);
+            $settings['otp_max_attempts'] = self::bounded_int('otp_max_attempts', 5, 3, 10);
+        } elseif ($tab === 'ai') {
+            $provider = isset($_POST['ai_provider']) ? sanitize_key(wp_unslash($_POST['ai_provider'])) : 'groq';
+            $settings['ai_provider'] = in_array($provider, array('groq', 'gemini'), true) ? $provider : 'groq';
+            $settings['ai_model'] = isset($_POST['ai_model']) ? sanitize_text_field(wp_unslash($_POST['ai_model'])) : $settings['ai_model'];
+            $settings['gemini_model'] = isset($_POST['gemini_model']) ? sanitize_text_field(wp_unslash($_POST['gemini_model'])) : $settings['gemini_model'];
+
+            $groq_key = isset($_POST['ai_api_key']) ? trim((string) wp_unslash($_POST['ai_api_key'])) : '';
+            $gemini_key = isset($_POST['gemini_api_key']) ? trim((string) wp_unslash($_POST['gemini_api_key'])) : '';
+            if ($groq_key !== '') {
+                $settings['ai_api_key'] = $groq_key;
+            }
+            if ($gemini_key !== '') {
+                $settings['gemini_api_key'] = $gemini_key;
+            }
+        } elseif ($tab === 'privacy') {
+            $settings['image_retention_days'] = self::bounded_int('image_retention_days', 90, 1, 365);
+            $settings['incomplete_retention_days'] = self::bounded_int('incomplete_retention_days', 30, 1, 180);
+        }
+
+        update_option(self::OPTION_KEY, $settings, false);
+    }
+
+    private static function bounded_int($key, $default, $min, $max)
+    {
+        $value = isset($_POST[$key]) ? absint(wp_unslash($_POST[$key])) : $default;
+        return max($min, min($max, $value));
+    }
+
+    public static function render_page()
+    {
+        $tabs = array(
+            'general' => 'عمومی',
+            'fields' => 'فیلدهای فرم',
+            'sms' => 'پیامک و تأیید موبایل',
+            'ai' => 'هوش مصنوعی',
+            'privacy' => 'حریم خصوصی',
+        );
+
+        $active = isset($_GET['tab']) ? sanitize_key(wp_unslash($_GET['tab'])) : 'general';
+        if (!isset($tabs[$active])) {
+            $active = 'general';
+        }
+
+        echo '<div class="wrap" dir="rtl"><h1>تنظیمات Office Renovation AI</h1>';
+
+        if (isset($_GET['oria_saved']) && sanitize_text_field(wp_unslash($_GET['oria_saved'])) === '1') {
+            echo '<div class="notice notice-success is-dismissible"><p>تنظیمات ذخیره شد.</p></div>';
+        }
+
+        echo '<nav class="nav-tab-wrapper">';
+        foreach ($tabs as $slug => $label) {
+            $class = ($active === $slug) ? ' nav-tab-active' : '';
+            $url = add_query_arg(array('page' => 'oria-settings', 'tab' => $slug), admin_url('admin.php'));
+            echo '<a class="nav-tab' . esc_attr($class) . '" href="' . esc_url($url) . '">' . esc_html($label) . '</a>';
+        }
+        echo '</nav>';
+
+        if ($active === 'fields') {
+            self::render_fields_tab();
+        } else {
+            self::render_settings_tab($active);
+        }
+
+        echo '</div>';
+    }
+
+    private static function open_form($tab)
+    {
+        echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
+        echo '<input type="hidden" name="action" value="oria_save_settings">';
+        echo '<input type="hidden" name="oria_tab" value="' . esc_attr($tab) . '">';
+        wp_nonce_field('oria_save_settings');
+    }
+
+    private static function render_settings_tab($tab)
+    {
+        $s = self::all();
+        self::open_form($tab);
+
+        if ($tab === 'general') {
+            echo '<h2>تنظیمات عمومی</h2><table class="form-table"><tbody>';
+            echo '<tr><th scope="row">فعال بودن فرم درخواست</th><td><label><input type="checkbox" name="form_enabled" value="1" ' . checked(1, $s['form_enabled'], false) . '> پذیرش درخواست جدید فعال باشد</label></td></tr>';
+            echo '<tr><th scope="row">تعداد تصاویر</th><td><strong>حداکثر ۳ تصویر</strong><p class="description">این محدودیت در نسخه اول طبق تصمیم محصول ثابت است.</p></td></tr>';
+            echo '</tbody></table>';
+        } elseif ($tab === 'sms') {
+            echo '<h2>اتصال ملی پیامک و OTP</h2>';
+            echo '<p class="description">فعلاً تنظیمات ذخیره می‌شوند؛ ارسال واقعی در مرحله دوم پس از تطبیق با متد و پارامترهای مستندات حساب شما فعال خواهد شد.</p>';
+            echo '<table class="form-table"><tbody>';
+            echo '<tr><th scope="row">فعال‌سازی پیامک</th><td><label><input type="checkbox" name="sms_enabled" value="1" ' . checked(1, $s['sms_enabled'], false) . '> ارسال پیامک OTP فعال باشد</label></td></tr>';
+            echo '<tr><th scope="row"><label for="sms_username">نام کاربری ملی پیامک</label></th><td><input class="regular-text" id="sms_username" name="sms_username" value="' . esc_attr($s['sms_username']) . '"></td></tr>';
+            echo '<tr><th scope="row"><label for="sms_password">رمز عبور یا کلید وب‌سرویس</label></th><td><input class="regular-text" type="password" autocomplete="new-password" id="sms_password" name="sms_password" value="" placeholder="' . (!empty($s['sms_password']) ? 'اطلاعات ذخیره شده است؛ برای تغییر مقدار جدید وارد کنید' : 'رمز یا کلید وب‌سرویس') . '"><p class="description">مقدار قبلی نمایش داده نمی‌شود؛ خالی گذاشتن این فیلد آن را تغییر نمی‌دهد.</p></td></tr>';
+            echo '<tr><th scope="row"><label for="sms_pattern_code">کد پترن تأییدشده</label></th><td><input class="regular-text" id="sms_pattern_code" name="sms_pattern_code" value="' . esc_attr($s['sms_pattern_code']) . '"></td></tr>';
+            echo '<tr><th scope="row"><label for="sms_sender_number">شماره فرستنده (در صورت نیاز API)</label></th><td><input class="regular-text" id="sms_sender_number" name="sms_sender_number" value="' . esc_attr($s['sms_sender_number']) . '"></td></tr>';
+            echo '<tr><th scope="row">اعتبار کد</th><td><input type="number" min="1" max="15" name="otp_ttl_minutes" value="' . esc_attr($s['otp_ttl_minutes']) . '"> دقیقه</td></tr>';
+            echo '<tr><th scope="row">فاصله ارسال مجدد</th><td><input type="number" min="30" max="600" name="otp_resend_seconds" value="' . esc_attr($s['otp_resend_seconds']) . '"> ثانیه</td></tr>';
+            echo '<tr><th scope="row">حداکثر تلاش ورود کد</th><td><input type="number" min="3" max="10" name="otp_max_attempts" value="' . esc_attr($s['otp_max_attempts']) . '"></td></tr>';
+            echo '<tr><th scope="row">طول کد</th><td><strong>۶ رقم</strong></td></tr></tbody></table>';
+        } elseif ($tab === 'ai') {
+            echo '<h2>تنظیمات هوش مصنوعی</h2><p class="description">کلیدها فقط سمت سرور استفاده می‌شوند؛ در این مرحله درخواست خارجی ارسال نمی‌شود.</p>';
+            echo '<table class="form-table"><tbody>';
+            echo '<tr><th scope="row"><label for="ai_provider">سرویس اصلی</label></th><td><select id="ai_provider" name="ai_provider"><option value="groq" ' . selected('groq', $s['ai_provider'], false) . '>Groq</option><option value="gemini" ' . selected('gemini', $s['ai_provider'], false) . '>Google Gemini</option></select></td></tr>';
+            echo '<tr><th scope="row"><label for="ai_model">مدل Groq</label></th><td><input class="regular-text" id="ai_model" name="ai_model" value="' . esc_attr($s['ai_model']) . '"></td></tr>';
+            echo '<tr><th scope="row"><label for="ai_api_key">کلید API سرویس Groq</label></th><td><input class="regular-text" type="password" autocomplete="new-password" id="ai_api_key" name="ai_api_key" value="" placeholder="' . (!empty($s['ai_api_key']) ? 'کلید ذخیره شده است؛ برای تغییر مقدار جدید وارد کنید' : 'API key') . '"></td></tr>';
+            echo '<tr><th scope="row"><label for="gemini_model">مدل Gemini</label></th><td><input class="regular-text" id="gemini_model" name="gemini_model" value="' . esc_attr($s['gemini_model']) . '"></td></tr>';
+            echo '<tr><th scope="row"><label for="gemini_api_key">کلید API سرویس Gemini</label></th><td><input class="regular-text" type="password" autocomplete="new-password" id="gemini_api_key" name="gemini_api_key" value="" placeholder="' . (!empty($s['gemini_api_key']) ? 'کلید ذخیره شده است؛ برای تغییر مقدار جدید وارد کنید' : 'API key') . '"></td></tr>';
+            echo '</tbody></table>';
+        } elseif ($tab === 'privacy') {
+            echo '<h2>نگهداری و حریم خصوصی</h2><p class="description">این مقادیر پیش‌فرض عملیاتی هستند و پیش از انتشار عمومی باید با سیاست حقوقی شرکت هماهنگ شوند.</p>';
+            echo '<table class="form-table"><tbody>';
+            echo '<tr><th scope="row">نگهداری تصاویر پروژه‌های تحلیل‌شده</th><td><input type="number" min="1" max="365" name="image_retention_days" value="' . esc_attr($s['image_retention_days']) . '"> روز</td></tr>';
+            echo '<tr><th scope="row">نگهداری پروژه‌های ناقص</th><td><input type="number" min="1" max="180" name="incomplete_retention_days" value="' . esc_attr($s['incomplete_retention_days']) . '"> روز</td></tr>';
+            echo '<tr><th scope="row">رضایت ارسال تصویر به AI</th><td><strong>الزامی و مستقل از رضایت تماس خواهد بود</strong></td></tr></tbody></table>';
+        }
+
+        submit_button('ذخیره تنظیمات');
+        echo '</form>';
+    }
+
+    private static function render_fields_tab()
+    {
+        $fields = self::form_fields(true);
+        $types = array('text' => 'متن کوتاه', 'textarea' => 'متن بلند', 'number' => 'عدد', 'email' => 'ایمیل', 'tel' => 'تلفن', 'select' => 'فهرست انتخابی', 'checkbox' => 'چک‌باکس');
+
+        self::open_form('fields');
+        echo '<h2>مدیریت فیلدهای فرم مشتری</h2>';
+        echo '<p class="description">نام و شماره موبایل و مرحله تأیید پیامکی، فیلدهای ثابت هستند. در این بخش مشخصات پروژه را اضافه، غیرفعال، حذف و مرتب کنید. گزینه‌های فیلد انتخابی را هر کدام در یک خط بنویسید.</p>';
+        echo '<table class="widefat striped oria-fields-table"><thead><tr><th>فعال</th><th>کلید فنی</th><th>عنوان نمایشی</th><th>نوع</th><th>اجباری</th><th>گزینه‌ها</th><th>حذف</th><th>ترتیب</th></tr></thead><tbody id="oria-fields-body">';
+
+        foreach ($fields as $index => $field) {
+            self::render_field_row($index, $field, $types);
+        }
+
+        echo '</tbody></table><p><button type="button" class="button" id="oria-add-field">افزودن فیلد جدید</button></p>';
+        echo '<p class="description">کلید فنی فقط شامل حروف لاتین کوچک، عدد و خط زیر باشد؛ مثل additional_notes.</p>';
+        submit_button('ذخیره فیلدها');
+        echo '</form>';
+
+        echo '<script type="text/template" id="oria-field-row-template">';
+        self::render_field_row('__INDEX__', array('key' => '', 'label' => '', 'type' => 'text', 'required' => 0, 'enabled' => 1, 'options' => array()), $types, true);
+        echo '</script>';
+    }
+
+    private static function render_field_row($index, $field, $types, $template = false)
+    {
+        $name = 'fields[' . $index . ']';
+        $options = isset($field['options']) && is_array($field['options']) ? implode("\n", $field['options']) : '';
+
+        echo '<tr class="oria-field-row">';
+        echo '<td><input type="checkbox" name="' . esc_attr($name) . '[enabled]" value="1" ' . checked(1, !empty($field['enabled']) ? 1 : 0, false) . '></td>';
+        echo '<td><input type="text" class="regular-text" maxlength="60" pattern="[a-z0-9_]+" name="' . esc_attr($name) . '[key]" value="' . esc_attr($field['key']) . '" ' . ($template ? 'placeholder="custom_field"' : '') . '></td>';
+        echo '<td><input type="text" class="regular-text" maxlength="120" name="' . esc_attr($name) . '[label]" value="' . esc_attr($field['label']) . '"></td>';
+        echo '<td><select name="' . esc_attr($name) . '[type]">';
+        foreach ($types as $type => $label) {
+            echo '<option value="' . esc_attr($type) . '" ' . selected($type, $field['type'], false) . '>' . esc_html($label) . '</option>';
+        }
+        echo '</select></td>';
+        echo '<td><input type="checkbox" name="' . esc_attr($name) . '[required]" value="1" ' . checked(1, !empty($field['required']) ? 1 : 0, false) . '></td>';
+        echo '<td><textarea rows="2" name="' . esc_attr($name) . '[options]" placeholder="فقط برای فیلد انتخابی">' . esc_textarea($options) . '</textarea></td>';
+        echo '<td><label><input type="checkbox" name="' . esc_attr($name) . '[delete]" value="1"> حذف</label></td>';
+        echo '<td><button type="button" class="button button-small oria-move-up" aria-label="انتقال به بالا">↑</button> <button type="button" class="button button-small oria-move-down" aria-label="انتقال به پایین">↓</button></td>';
+        echo '</tr>';
+    }
+}

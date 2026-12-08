@@ -1,0 +1,47 @@
+.oria-dashboard-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 16px;
+    margin: 22px 0;
+    max-width: 900px;
+}
+
+.oria-dashboard-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 20px;
+    background: #fff;
+    border: 1px solid #dcdcde;
+    border-radius: 8px;
+    color: #1d2327;
+    text-decoration: none;
+}
+
+.oria-dashboard-card strong {
+    font-size: 28px;
+    line-height: 1.2;
+}
+
+.oria-status-success {
+    color: #008a20;
+    font-weight: 600;
+}
+
+.oria-fields-table input[type="text"],
+.oria-fields-table select,
+.oria-fields-table textarea {
+    min-width: 120px;
+    max-width: 100%;
+}
+
+.oria-fields-table textarea {
+    width: 180px;
+}
+
+@media (max-width: 782px) {
+    .oria-fields-table {
+        display: block;
+        overflow-x: auto;
+    }
+}
