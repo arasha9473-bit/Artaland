@@ -115,6 +115,8 @@
         var otpPanel = root.querySelector('[data-otp-panel]');
         var sendButton = root.querySelector('[data-send-otp]');
         var verifyButton = root.querySelector('[data-verify-otp]');
+        var resendButton = root.querySelector('[data-resend-otp]');
+        var countdownLabel = root.querySelector('[data-resend-countdown]');
         var submitButton = root.querySelector('[data-submit-request]');
         var dynamicFields = root.querySelector('[data-dynamic-fields]');
         var fileInput = root.querySelector('[data-image-input]');
@@ -123,6 +125,7 @@
         var verificationToken = '';
         var selectedFiles = [];
         var phoneVerified = false;
+        var resendTimer = null;
 
         function phoneValue() {
             return root.querySelector('[name="phone"]').value.trim();
@@ -157,13 +160,38 @@
             });
         }
 
-        sendButton.addEventListener('click', function () {
-            clearAlert(root);
-            var name = root.querySelector('[name="full_name"]');
-            var phone = root.querySelector('[name="phone"]');
-            if (!name.reportValidity() || !phone.reportValidity()) { return; }
+        function startResendCountdown(seconds) {
+            if (resendTimer) {
+                window.clearInterval(resendTimer);
+                resendTimer = null;
+            }
 
-            setBusy(sendButton, true, 'در حال ارسال...');
+            var remaining = Math.max(1, Number(seconds) || 60);
+            resendButton.disabled = true;
+            countdownLabel.textContent = 'ارسال مجدد تا ' + remaining + ' ثانیه دیگر فعال می‌شود.';
+
+            resendTimer = window.setInterval(function () {
+                remaining -= 1;
+                if (remaining <= 0) {
+                    window.clearInterval(resendTimer);
+                    resendTimer = null;
+                    resendButton.disabled = false;
+                    countdownLabel.textContent = 'اکنون می‌توانید کد جدید دریافت کنید.';
+                    return;
+                }
+                countdownLabel.textContent = 'ارسال مجدد تا ' + remaining + ' ثانیه دیگر فعال می‌شود.';
+            }, 1000);
+        }
+
+        function sendOtp(button, validateContact) {
+            clearAlert(root);
+            if (validateContact) {
+                var name = root.querySelector('[name="full_name"]');
+                var phone = root.querySelector('[name="phone"]');
+                if (!name.reportValidity() || !phone.reportValidity()) { return; }
+            }
+
+            setBusy(button, true, 'در حال ارسال...');
             request('otp/send', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -173,14 +201,32 @@
                 if (!challengeToken) { throw new Error('توکن تأیید از سرور دریافت نشد.'); }
                 otpPanel.hidden = false;
                 sendButton.hidden = true;
+                resendButton.hidden = false;
                 var code = root.querySelector('[name="otp_code"]');
                 code.focus();
+                startResendCountdown(data.resend_after || 60);
                 showAlert(root, data.message || 'کد تأیید ارسال شد.', 'is-success');
             }).catch(function (error) {
+                if (button === resendButton) {
+                    startResendCountdown(30);
+                }
                 showAlert(root, error.message, 'is-error');
             }).finally(function () {
-                setBusy(sendButton, false);
+                setBusy(button, false);
+                if (button === resendButton && resendTimer) {
+                    resendButton.disabled = true;
+                }
             });
+        }
+
+        sendButton.addEventListener('click', function () {
+            sendOtp(sendButton, true);
+        });
+
+        resendButton.addEventListener('click', function () {
+            if (!resendButton.disabled) {
+                sendOtp(resendButton, false);
+            }
         });
 
         verifyButton.addEventListener('click', function () {
@@ -209,6 +255,8 @@
                 verificationToken = data.verification_token || '';
                 if (!verificationToken) { throw new Error('تأیید شماره کامل نشد.'); }
                 phoneVerified = true;
+                if (resendTimer) { window.clearInterval(resendTimer); resendTimer = null; }
+                resendButton.hidden = true;
                 setStage('project');
                 showAlert(root, 'شماره موبایل تأیید شد. مشخصات دفتر را تکمیل کنید.', 'is-success');
                 var first = dynamicFields.querySelector('input,select,textarea');
@@ -226,7 +274,9 @@
             // phone invalidates the server-side verification challenge.
             setStage('contact');
             sendButton.hidden = false;
+            resendButton.hidden = true;
             otpPanel.hidden = true;
+            if (resendTimer) { window.clearInterval(resendTimer); resendTimer = null; }
             verificationToken = '';
             challengeToken = '';
             phoneVerified = false;

@@ -102,7 +102,11 @@ final class ORIA_Frontend
                                 <input type="text" name="otp_code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="کد ۶ رقمی">
                             </label>
                             <p>کد ارسال‌شده را وارد کنید. در صورت نرسیدن پیامک، پس از پایان زمان محدودیت می‌توانید دوباره درخواست دهید.</p>
-                            <button type="button" class="oria-button oria-button-primary" data-verify-otp>تأیید شماره و ادامه</button>
+                            <div class="oria-otp-controls">
+                                <button type="button" class="oria-button oria-button-primary" data-verify-otp>تأیید شماره و ادامه</button>
+                                <button type="button" class="oria-button oria-button-ghost" data-resend-otp hidden disabled>ارسال مجدد کد</button>
+                            </div>
+                            <small class="oria-resend-countdown" data-resend-countdown aria-live="polite"></small>
                         </div>
                         <div class="oria-actions">
                             <button type="button" class="oria-button oria-button-primary" data-send-otp>ارسال کد تأیید <span>←</span></button>

@@ -162,7 +162,7 @@ final class ORIA_Media_Storage
 
         $width = isset($image_info[0]) ? (int) $image_info[0] : 0;
         $height = isset($image_info[1]) ? (int) $image_info[1] : 0;
-        if ($width < 1 || $height < 1 || $width > 10000 || $height > 10000 || ($width * $height) > 40000000) {
+        if ($width < 1 || $height < 1 || $width > 8000 || $height > 8000 || ($width * $height) > 24000000) {
             return new WP_Error('oria_image_dimensions', 'ابعاد تصویر بیش از محدوده مجاز است.', array('status' => 400));
         }
 

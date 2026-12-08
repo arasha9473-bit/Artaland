@@ -159,3 +159,10 @@
     .oria-upload-block { padding: 14px; }
     .oria-footer { font-size: 8px; }
 }
+
+.oria-otp-controls { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 9px; }
+.oria-resend-countdown { grid-column: 1 / -1; color: #87948b; font-size: 10px; }
+@media (max-width: 640px) {
+    .oria-otp-controls { flex-direction: column; }
+    .oria-otp-controls .oria-button { width: 100%; }
+}
