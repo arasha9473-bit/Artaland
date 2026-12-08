@@ -539,6 +539,83 @@
             renderReportSection(reportRoot, 'نقاط قوت قابل مشاهده', report.strengths, 'is-strength');
             renderReportSection(reportRoot, 'فرصت‌های بهبود', report.improvement_opportunities, 'is-improvement');
 
+            var diagnosis = report.design_diagnosis || {};
+            var diagnosisLabels = [
+                ['layout', 'چیدمان و تناسب کاربری'],
+                ['circulation', 'گردش و دسترسی'],
+                ['lighting', 'نورپردازی'],
+                ['materials', 'متریال، رنگ و بافت'],
+                ['furniture_storage', 'مبلمان و ذخیره‌سازی'],
+                ['accessibility', 'راحتی و دسترس‌پذیری']
+            ];
+            var diagnosisCards = diagnosisLabels.filter(function (item) { return diagnosis[item[0]]; });
+            if (diagnosisCards.length) {
+                var diagnosisSection = el('section', 'oria-report-section oria-report-diagnosis');
+                diagnosisSection.appendChild(el('h5', '', 'تشخیص تخصصی طراحی'));
+                var diagnosisGrid = el('div', 'oria-report-diagnosis-grid');
+                diagnosisCards.forEach(function (item) {
+                    var card = el('article', 'oria-report-detail-card');
+                    card.appendChild(el('strong', '', item[1]));
+                    card.appendChild(el('p', '', diagnosis[item[0]]));
+                    diagnosisGrid.appendChild(card);
+                });
+                diagnosisSection.appendChild(diagnosisGrid);
+                reportRoot.appendChild(diagnosisSection);
+            }
+
+            if (Array.isArray(report.zone_assessments) && report.zone_assessments.length) {
+                var zonesSection = el('section', 'oria-report-section oria-report-zones');
+                zonesSection.appendChild(el('h5', '', 'ارزیابی بخش‌به‌بخش فضا'));
+                report.zone_assessments.forEach(function (item) {
+                    var card = el('article', 'oria-zone-card');
+                    card.appendChild(el('strong', '', item.area || 'بخش فضا'));
+                    if (item.observed_state) { card.appendChild(el('p', 'oria-zone-observed', item.observed_state)); }
+                    if (item.impact) { card.appendChild(el('p', '', 'اثر بر کاربری: ' + item.impact)); }
+                    if (item.recommendation) { card.appendChild(el('p', 'oria-zone-recommendation', 'پیشنهاد: ' + item.recommendation)); }
+                    zonesSection.appendChild(card);
+                });
+                reportRoot.appendChild(zonesSection);
+            }
+
+            if (Array.isArray(report.material_palette) && report.material_palette.length) {
+                var paletteSection = el('section', 'oria-report-section oria-report-palette');
+                paletteSection.appendChild(el('h5', '', 'پیشنهاد متریال و پالت رنگ'));
+                var paletteGrid = el('div', 'oria-report-palette-grid');
+                report.material_palette.forEach(function (item) {
+                    var card = el('article', 'oria-report-detail-card');
+                    card.appendChild(el('strong', '', item.element || 'عنصر طراحی'));
+                    if (item.color_family) { card.appendChild(el('span', 'oria-palette-color', item.color_family)); }
+                    if (item.material) { card.appendChild(el('p', '', item.material)); }
+                    if (item.reason) { card.appendChild(el('small', '', item.reason)); }
+                    paletteGrid.appendChild(card);
+                });
+                paletteSection.appendChild(paletteGrid);
+                reportRoot.appendChild(paletteSection);
+            }
+
+            if (Array.isArray(report.execution_phases) && report.execution_phases.length) {
+                var phasesSection = el('section', 'oria-report-section oria-report-phases');
+                phasesSection.appendChild(el('h5', '', 'مسیر پیشنهادی اجرا'));
+                var phasesList = el('div', 'oria-report-phases-list');
+                report.execution_phases.forEach(function (item, index) {
+                    var phase = el('article', 'oria-report-phase');
+                    phase.appendChild(el('span', 'oria-phase-number', String(index + 1)));
+                    var content = el('div', 'oria-phase-content');
+                    content.appendChild(el('strong', '', item.phase || 'مرحله اجرایی'));
+                    if (item.goal) { content.appendChild(el('p', '', item.goal)); }
+                    if (Array.isArray(item.actions) && item.actions.length) {
+                        var actionList = el('ul');
+                        item.actions.forEach(function (action) { actionList.appendChild(el('li', '', action)); });
+                        content.appendChild(actionList);
+                    }
+                    if (item.dependency) { content.appendChild(el('small', '', 'پیش‌نیاز: ' + item.dependency)); }
+                    phase.appendChild(content);
+                    phasesList.appendChild(phase);
+                });
+                phasesSection.appendChild(phasesList);
+                reportRoot.appendChild(phasesSection);
+            }
+
             if (Array.isArray(report.visual_observations) && report.visual_observations.length) {
                 var observations = el('section', 'oria-report-section');
                 observations.appendChild(el('h5', '', 'مشاهدات تصویری'));
@@ -565,6 +642,13 @@
                     top.appendChild(el('span', 'oria-priority ' + (item.priority || 'medium'), priority));
                     card.appendChild(top);
                     card.appendChild(el('p', '', item.detail || ''));
+                    if (item.benefit) { card.appendChild(el('p', 'oria-recommendation-meta', 'اثر مورد انتظار: ' + item.benefit)); }
+                    if (item.implementation) { card.appendChild(el('p', 'oria-recommendation-meta', 'روش اجرا: ' + item.implementation)); }
+                    var effortLabels = { low: 'نیاز به تلاش کم', medium: 'تلاش متوسط', high: 'تلاش زیاد' };
+                    var disruptionLabels = { low: 'اختلال کم حین اجرا', medium: 'اختلال متوسط', high: 'اختلال زیاد' };
+                    if (item.effort || item.disruption) {
+                        card.appendChild(el('small', 'oria-recommendation-meta', (effortLabels[item.effort] || '') + (item.effort && item.disruption ? ' · ' : '') + (disruptionLabels[item.disruption] || '')));
+                    }
                     grid.appendChild(card);
                 });
                 section.appendChild(grid);
