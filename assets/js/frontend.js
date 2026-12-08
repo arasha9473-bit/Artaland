@@ -554,7 +554,7 @@
                     root.querySelector('[data-supplementary-feedback]').textContent = 'حجم هر تصویر باید حداکثر ۸ مگابایت باشد.';
                     return;
                 }
-                if (!/^image\\/(jpeg|png|webp)$/.test(file.type)) {
+                if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
                     root.querySelector('[data-supplementary-feedback]').textContent = 'فقط تصاویر JPG، PNG و WEBP مجاز هستند.';
                     return;
                 }
