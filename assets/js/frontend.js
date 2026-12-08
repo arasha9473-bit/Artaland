@@ -479,6 +479,120 @@
                 });
         }
 
+        function updateCustomerPortal() {
+            if (!currentRequestId || !currentRequestToken) { return; }
+            var tools = root.querySelector('[data-customer-tools]');
+            var urlField = root.querySelector('[data-tracking-url]');
+            var baseUrl = window.location.href.split('#')[0];
+            var trackingUrl = baseUrl + '#oria-request=' + currentRequestId + '.' + currentRequestToken;
+            urlField.value = trackingUrl;
+            tools.hidden = false;
+        }
+
+        function renderRequestStatus(data) {
+            var labels = {
+                submitted: 'درخواست شما ثبت شده و در انتظار تماس کارشناسان است.',
+                contacted: 'کارشناسان با شما تماس گرفته‌اند و درخواست در حال پیگیری است.',
+                visit_scheduled: 'هماهنگی بازدید از محل در برنامه قرار گرفته است.',
+                proposal_sent: 'پیشنهاد پروژه برای شما آماده یا ارسال شده است.',
+                won: 'فرایند این درخواست به مرحله قرارداد رسیده است.',
+                lost: 'این درخواست بسته شده است. برای شروع مسیر جدید با تیم آرتالند تماس بگیرید.'
+            };
+            var status = String(data.status || 'submitted');
+            root.querySelector('[data-request-status]').textContent = labels[status] || 'درخواست شما ثبت شده و توسط تیم آرتالند پیگیری می‌شود.';
+
+            var steps = ['submitted', 'contacted', 'visit_scheduled', 'proposal_sent'];
+            var current = steps.indexOf(status);
+            if (status === 'won') { current = steps.length - 1; }
+            if (current < 0) { current = 0; }
+            root.querySelectorAll('[data-status-step]').forEach(function (item) {
+                var index = steps.indexOf(item.getAttribute('data-status-step'));
+                item.classList.toggle('is-complete', status === 'won' || index < current);
+                item.classList.toggle('is-current', status !== 'lost' && index === current);
+            });
+        }
+
+        function refreshRequestStatus() {
+            if (!currentRequestId || !currentRequestToken) { return; }
+            request('requests/' + currentRequestId + '/status', {
+                headers: { 'X-ORIA-Request-Token': currentRequestToken }
+            }).then(renderRequestStatus).catch(function () {
+                root.querySelector('[data-request-status]').textContent = 'دریافت آخرین وضعیت موقتاً ممکن نشد. از لینک اختصاصی خود دوباره وارد شوید و تلاش کنید.';
+            });
+        }
+
+        function restoreSavedRequest() {
+            var match = window.location.hash.match(/^#oria-request=(\\d+)\\.([a-f0-9]{64})$/i);
+            if (!match) { return; }
+            currentRequestId = Number(match[1]);
+            currentRequestToken = match[2].toLowerCase();
+            if (!currentRequestId) { return; }
+
+            root.querySelector('[data-request-id]').textContent = '#' + currentRequestId;
+            setStage('success');
+            updateCustomerPortal();
+            root.querySelector('[data-analysis-state]').textContent = 'در حال دریافت وضعیت درخواست و گزارش ارزیابی...';
+            refreshRequestStatus();
+            reportPollAttempts = 0;
+            checkAnalysisReport(false);
+        }
+
+        root.querySelector('[data-copy-tracking]').addEventListener('click', function () {
+            var field = root.querySelector('[data-tracking-url]');
+            var feedback = root.querySelector('[data-tracking-feedback]');
+            field.focus();
+            field.select();
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(field.value).then(function () {
+                    feedback.textContent = 'لینک پیگیری کپی شد. آن را در جای امنی ذخیره کنید.';
+                }).catch(function () {
+                    feedback.textContent = 'لینک انتخاب شد؛ آن را کپی کنید.';
+                });
+            } else {
+                var copied = false;
+                try { copied = document.execCommand('copy'); } catch (error) { copied = false; }
+                feedback.textContent = copied ? 'لینک پیگیری کپی شد.' : 'لینک انتخاب شد؛ آن را کپی کنید.';
+            }
+        });
+
+        root.querySelector('[data-share-tracking]').addEventListener('click', function () {
+            var url = root.querySelector('[data-tracking-url]').value;
+            if (navigator.share) {
+                navigator.share({ title: 'پیگیری درخواست آرتالند', text: 'لینک اختصاصی پیگیری درخواست بازسازی دفتر', url: url })
+                    .catch(function () {});
+            } else {
+                root.querySelector('[data-copy-tracking]').click();
+            }
+        });
+
+        root.querySelector('[data-followup-submit]').addEventListener('click', function () {
+            var message = root.querySelector('[name="customer_message"]').value.trim();
+            var callbackWindow = root.querySelector('[name="callback_window"]').value;
+            var feedback = root.querySelector('[data-followup-feedback]');
+            if (!message && !callbackWindow) {
+                feedback.textContent = 'پیام خود را بنویسید یا زمان مناسب تماس را انتخاب کنید.';
+                return;
+            }
+            var button = root.querySelector('[data-followup-submit]');
+            setBusy(button, true, 'در حال ارسال...');
+            request('requests/' + currentRequestId + '/followups', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-ORIA-Request-Token': currentRequestToken
+                },
+                body: JSON.stringify({ message: message, callback_window: callbackWindow })
+            }).then(function (data) {
+                feedback.textContent = data.message || 'پیام شما ثبت شد.';
+                root.querySelector('[name="customer_message"]').value = '';
+                root.querySelector('[name="callback_window"]').value = '';
+            }).catch(function (error) {
+                feedback.textContent = error.message || 'ارسال پیام انجام نشد. دوباره تلاش کنید.';
+            }).finally(function () {
+                setBusy(button, false);
+            });
+        });
+
         root.querySelector('[data-check-report]').addEventListener('click', function () {
             reportPollAttempts = 0;
             checkAnalysisReport(true);
@@ -553,6 +667,8 @@
                 currentRequestToken = String(data.request_token || '');
                 root.querySelector('[data-request-id]').textContent = '#' + currentRequestId;
                 setStage('success');
+                updateCustomerPortal();
+                refreshRequestStatus();
 
                 var analysisState = root.querySelector('[data-analysis-state]');
                 var aiConsentGiven = root.querySelector('[name="ai_processing_consent"]').checked;
@@ -570,6 +686,7 @@
         });
 
         loadFormConfig();
+        restoreSavedRequest();
     }
 
     document.addEventListener('DOMContentLoaded', function () {
