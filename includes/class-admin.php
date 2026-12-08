@@ -218,7 +218,7 @@ final class ORIA_Admin
         }
 
         $media_table = ORIA_Database::table('media');
-        $media = $wpdb->get_results($wpdb->prepare("SELECT id, mime_type, image_width, image_height, file_size, created_at FROM {$media_table} WHERE request_id = %d ORDER BY id ASC", $request_id));
+        $media = $wpdb->get_results($wpdb->prepare("SELECT id, mime_type, image_width, image_height, file_size, space_label, created_at FROM {$media_table} WHERE request_id = %d ORDER BY id ASC", $request_id));
         $events_table = ORIA_Database::table('events');
         $events = $wpdb->get_results($wpdb->prepare("SELECT event_type, event_data, created_at FROM {$events_table} WHERE request_id = %d ORDER BY id DESC LIMIT 30", $request_id));
 
@@ -321,7 +321,8 @@ final class ORIA_Admin
                     add_query_arg(array('action' => 'oria_private_media', 'media_id' => (int) $item->id), admin_url('admin-post.php')),
                     'oria_private_media_' . (int) $item->id
                 );
-                echo '<a class="oria-admin-media-item" href="' . esc_url($url) . '" target="_blank" rel="noopener"><img src="' . esc_url($url) . '" alt="تصویر پروژه"><span>' . esc_html($item->image_width . ' × ' . $item->image_height) . '</span></a>';
+                $image_label = isset($item->space_label) && $item->space_label === 'customer_additional' ? 'تصویر تکمیلی مشتری' : 'تصویر اولیه';
+                echo '<a class="oria-admin-media-item" href="' . esc_url($url) . '" target="_blank" rel="noopener"><img src="' . esc_url($url) . '" alt="تصویر پروژه"><span>' . esc_html($item->image_width . ' × ' . $item->image_height . ' · ' . $image_label) . '</span></a>';
             }
         }
         echo '</div><p class="description">تصاویر در مسیر خصوصی نگهداری می‌شوند و فقط مدیران مجاز می‌توانند آن‌ها را مشاهده کنند.</p></section>';
@@ -568,6 +569,7 @@ final class ORIA_Admin
         $labels = array(
             'request_created' => 'درخواست ثبت شد',
             'customer_followup' => 'پیام یا درخواست تماس مشتری',
+            'customer_images_added' => 'تصاویر تکمیلی از طرف مشتری ارسال شد',
             'sales_updated' => 'اطلاعات پیگیری فروش به‌روزرسانی شد',
             'analysis_completed' => 'تحلیل تکمیل شد',
             'analysis_queued' => 'تحلیل در صف قرار گرفت',
