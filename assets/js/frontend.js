@@ -537,6 +537,11 @@
             checkAnalysisReport(false);
         }
 
+        root.querySelector('[data-refresh-status]').addEventListener('click', function () {
+            root.querySelector('[data-request-status]').textContent = 'در حال به‌روزرسانی وضعیت...';
+            refreshRequestStatus();
+        });
+
         root.querySelector('[data-copy-tracking]').addEventListener('click', function () {
             var field = root.querySelector('[data-tracking-url]');
             var feedback = root.querySelector('[data-tracking-feedback]');
