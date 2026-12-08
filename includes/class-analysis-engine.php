@@ -202,7 +202,10 @@ final class ORIA_Analysis_Engine
         global $wpdb;
         $table = ORIA_Database::table('media');
         $rows = $wpdb->get_results($wpdb->prepare(
-            "SELECT storage_key, mime_type FROM {$table} WHERE request_id = %d ORDER BY id ASC LIMIT 3",
+            "SELECT storage_key, mime_type FROM {$table}
+             WHERE request_id = %d
+               AND (space_label IS NULL OR space_label <> 'customer_additional')
+             ORDER BY id ASC LIMIT 3",
             $request_id
         ));
         if (empty($rows)) { return new WP_Error('oria_analysis_no_images', 'تصویری برای تحلیل وجود ندارد.'); }
