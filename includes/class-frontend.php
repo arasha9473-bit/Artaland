@@ -215,6 +215,49 @@ final class ORIA_Frontend
                         <p>درخواست شما با موفقیت ثبت شد. کارشناسان آرتالند برای بررسی اولیه و هماهنگی ادامه مسیر با شما تماس خواهند گرفت.</p>
                         <div class="oria-reference">شماره پیگیری <strong data-request-id>—</strong></div>
                         <div class="oria-analysis-state" data-analysis-state role="status" aria-live="polite">در حال ثبت وضعیت تحلیل...</div>
+                        <div class="oria-customer-tools" data-customer-tools hidden>
+                            <section class="oria-tracking-card">
+                                <div class="oria-customer-tools-heading"><h4>پیگیری درخواست شما</h4><span>لینک اختصاصی و محرمانه</span></div>
+                                <p>این لینک را ذخیره کنید تا بعداً بدون ثبت دوباره اطلاعات، وضعیت درخواست و گزارش ارزیابی را ببینید.</p>
+                                <div class="oria-tracking-controls">
+                                    <input type="text" data-tracking-url readonly aria-label="لینک اختصاصی پیگیری درخواست">
+                                    <button type="button" class="oria-button oria-button-primary" data-copy-tracking>کپی لینک پیگیری</button>
+                                </div>
+                                <small data-tracking-feedback role="status" aria-live="polite"></small>
+                            </section>
+
+                            <section class="oria-request-progress">
+                                <h4>آخرین وضعیت درخواست</h4>
+                                <p data-request-status role="status" aria-live="polite">در حال دریافت وضعیت...</p>
+                                <ol class="oria-status-steps" data-request-timeline>
+                                    <li data-status-step="submitted">درخواست ثبت شد</li>
+                                    <li data-status-step="contacted">تماس کارشناسان</li>
+                                    <li data-status-step="visit_scheduled">هماهنگی بازدید</li>
+                                    <li data-status-step="proposal_sent">ارائه پیشنهاد</li>
+                                </ol>
+                            </section>
+
+                            <section class="oria-followup-card">
+                                <h4>پیام یا درخواست تماس</h4>
+                                <p>سؤال یا توضیح تکمیلی دارید؟ می‌توانید از همین صفحه برای تیم آرتالند پیام بفرستید یا زمان مناسب تماس را مشخص کنید.</p>
+                                <label class="oria-field">
+                                    <span>پیام شما <small>اختیاری · حداکثر ۱۲۰۰ نویسه</small></span>
+                                    <textarea name="customer_message" rows="4" maxlength="1200" placeholder="مثلاً برای هماهنگی بازدید در روزهای آینده تماس بگیرید..."></textarea>
+                                </label>
+                                <label class="oria-field">
+                                    <span>زمان مناسب تماس مجدد <small>اختیاری</small></span>
+                                    <select name="callback_window">
+                                        <option value="">درخواستی ندارم</option>
+                                        <option value="morning">صبح، ساعت ۹ تا ۱۲</option>
+                                        <option value="afternoon">ظهر تا عصر، ساعت ۱۲ تا ۱۷</option>
+                                        <option value="evening">عصر، ساعت ۱۷ تا ۲۰</option>
+                                        <option value="anytime">هر زمان در ساعات کاری</option>
+                                    </select>
+                                </label>
+                                <div class="oria-actions"><button type="button" class="oria-button oria-button-primary" data-followup-submit>ارسال برای تیم آرتالند</button></div>
+                                <small data-followup-feedback role="status" aria-live="polite"></small>
+                            </section>
+                        </div>
                         <section class="oria-customer-report" data-customer-report hidden>
                             <div class="oria-customer-report-head">
                                 <div><span class="oria-kicker">ARTALAND · MIXED VISUAL ASSESSMENT</span><h4>گزارش ارزیابی اولیه دفتر شما</h4></div>
