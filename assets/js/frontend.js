@@ -690,8 +690,8 @@
             formData.append('full_name', root.querySelector('[name="full_name"]').value.trim());
             formData.append('phone', phoneValue());
             formData.append('verification_token', verificationToken);
-            formData.append('company_name', root.querySelector('[name="company_name"]').value.trim());
-            formData.append('job_title', root.querySelector('[name="job_title"]').value.trim());
+            formData.append('company_name', values.company_name || '');
+            formData.append('job_title', values.job_title || '');
             formData.append('project_type', selectedProjectType);
             formData.append('form_data', JSON.stringify(values));
             formData.append('preferences', JSON.stringify({
