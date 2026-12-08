@@ -214,6 +214,8 @@
         var resendTimer = null;
         var reportPollTimer = null;
         var reportPollAttempts = 0;
+        var reportPollInFlight = false;
+        var assessmentStartedAt = 0;
         var currentRequestId = 0;
         var currentRequestToken = '';
         var formFields = [];
@@ -663,101 +665,132 @@
             handoff.appendChild(el('p', '', report.sales_handoff || 'برای تکمیل طراحی و برآورد، جلسه مشاوره و بازدید کارشناسی پیشنهاد می‌شود.'));
             reportRoot.appendChild(handoff);
             root.querySelector('[data-customer-report]').hidden = false;
-            root.querySelector('[data-analysis-state]').hidden = true;
+            var waitPanel = root.querySelector('[data-analysis-wait]');
+            if (waitPanel) { waitPanel.hidden = true; waitPanel.classList.remove('is-error'); }
+            var contactPanel = root.querySelector('[data-customer-contact]');
+            if (contactPanel) { contactPanel.hidden = false; }
+            var retryButton = root.querySelector('[data-check-report]');
+            if (retryButton) { retryButton.hidden = true; }
         }
 
-        function updateAnalysisProgress(status) {
-            var step = 1;
-            if (['processing', 'retrying'].indexOf(status) !== -1) { step = 2; }
-            if (status === 'completed') { step = 3; }
-            root.querySelectorAll('[data-analysis-step]').forEach(function (item) {
-                var number = Number(item.dataset.analysisStep);
-                item.classList.toggle('is-active', number === step);
-                item.classList.toggle('is-complete', number < step);
-            });
+        function setAnalysisWaitMessage(message, isError) {
+            var waitPanel = root.querySelector('[data-analysis-wait]');
+            var state = root.querySelector('[data-analysis-state]');
+            if (waitPanel) {
+                waitPanel.hidden = false;
+                waitPanel.classList.toggle('is-error', !!isError);
+            }
+            if (state) { state.textContent = message; }
         }
 
         function stopReportPolling() {
             if (reportPollTimer) { window.clearTimeout(reportPollTimer); reportPollTimer = null; }
         }
 
+        function scheduleReportCheck(delay) {
+            stopReportPolling();
+            reportPollTimer = window.setTimeout(function () {
+                checkAnalysisReport(false);
+            }, delay);
+        }
+
+        function showReportRetry(message) {
+            stopReportPolling();
+            setAnalysisWaitMessage(message, true);
+            var button = root.querySelector('[data-check-report]');
+            button.hidden = false;
+            button.disabled = false;
+            button.textContent = 'دریافت دوباره گزارش';
+        }
+
         function checkAnalysisReport(manual) {
-            if (!currentRequestId || !currentRequestToken) { return; }
-            var state = root.querySelector('[data-analysis-state]');
+            if (!currentRequestId || !currentRequestToken || reportPollInFlight) { return; }
             var checkButton = root.querySelector('[data-check-report]');
             if (manual) {
                 reportPollAttempts = 0;
+                assessmentStartedAt = 0;
                 checkButton.disabled = true;
                 checkButton.textContent = 'در حال دریافت گزارش...';
             }
+
+            reportPollInFlight = true;
+            root.querySelector('[data-customer-report]').hidden = true;
+            var contactPanel = root.querySelector('[data-customer-contact]');
+            if (contactPanel) { contactPanel.hidden = true; }
+            setAnalysisWaitMessage('در حال بررسی داده‌ها و تصاویر پروژه شما...', false);
+
             request('requests/' + currentRequestId + '/report', {
                 headers: { 'X-ORIA-Request-Token': currentRequestToken }
             }).then(function (data) {
-                if (data.report && typeof data.report === 'object') {
-                    updateAnalysisProgress('completed');
+                if (data && data.report && typeof data.report === 'object') {
                     stopReportPolling();
-                    var progressPanel = root.querySelector('[data-analysis-progress]');
-                    var waitNote = root.querySelector('[data-analysis-wait-note]');
-                    if (progressPanel) { progressPanel.hidden = true; }
-                    if (waitNote) { waitNote.hidden = true; }
-                    renderCustomerReport(data.report);
                     checkButton.hidden = true;
-                    return;
-                }
+                    var elapsed = assessmentStartedAt ? (Date.now() - assessmentStartedAt) : 15000;
+                    var remaining = Math.max(0, 15000 - elapsed);
 
-                var analysisStatus = data.analysis_status || data.status || 'queued';
-                if (['not_started', 'submitted', 'pending', 'unknown'].indexOf(analysisStatus) !== -1) {
-                    analysisStatus = 'queued';
-                }
-                updateAnalysisProgress(analysisStatus);
-
-                if (analysisStatus === 'completed' || analysisStatus === 'report_unavailable') {
-                    if (reportPollAttempts < 6) {
-                        state.textContent = 'پردازش اصلی به پایان رسیده است؛ گزارش در حال بازیابی و آماده‌سازی برای نمایش است. لطفاً همین صفحه را باز نگه دارید.';
-                        reportPollAttempts += 1;
-                        reportPollTimer = window.setTimeout(function () { checkAnalysisReport(false); }, 4000);
+                    if (remaining > 0) {
+                        setAnalysisWaitMessage('بررسی تخصصی انجام شد؛ گزارش اختصاصی شما در حال نهایی‌سازی است...', false);
+                        window.setTimeout(function () {
+                            assessmentStartedAt = 0;
+                            renderCustomerReport(data.report);
+                        }, remaining);
                     } else {
-                        state.textContent = 'تحلیل پروژه تکمیل شده، اما دریافت نسخه نهایی گزارش با اختلال روبه‌رو شده است. اطلاعات شما محفوظ است؛ از دکمه زیر برای تلاش دوباره استفاده کنید یا لینک پیگیری را بعداً باز کنید.';
-                        checkButton.hidden = false;
-                        checkButton.disabled = false;
-                        checkButton.textContent = 'تلاش دوباره برای دریافت گزارش';
-                        stopReportPolling();
+                        assessmentStartedAt = 0;
+                        renderCustomerReport(data.report);
                     }
                     return;
                 }
 
-                var labels = {
-                    queued: 'درخواست شما در صف ارزیابی قرار گرفته است؛ اطلاعات پروژه مرتب‌سازی می‌شود و نوبت بررسی تصاویر نزدیک است.',
-                    retrying: 'سرویس تحلیل در حال بازیابی است؛ درخواست شما حفظ شده و تلاش بعدی به‌صورت خودکار انجام می‌شود.',
-                    processing: 'در حال بررسی جزئیات فضا، نور، چیدمان و تصاویر ارسالی هستیم؛ سپس پیشنهادهای اجرایی متناسب با پروژه تدوین می‌شود.',
-                    failed: 'در ساخت گزارش خودکار وقفه‌ای رخ داده است. درخواست شما ثبت و محفوظ است و تیم آرتالند می‌تواند آن را بررسی کند.',
-                    awaiting_manual: 'اطلاعات پروژه ثبت شده و برای بررسی تکمیلی در صف کارشناسی آرتالند قرار دارد.',
-                    awaiting_configuration: 'درخواست شما با موفقیت ثبت شده است؛ سرویس تولید گزارش هنوز در تنظیمات سایت فعال نشده است.'
-                };
-                state.textContent = labels[analysisStatus] || labels.queued;
+                var status = String((data && (data.analysis_status || data.status)) || 'queued').toLowerCase();
+                if (status === 'not_started' || status === 'submitted' || status === 'pending' || status === 'unknown') {
+                    status = 'queued';
+                }
 
-                if (analysisStatus === 'failed' || analysisStatus === 'awaiting_manual' || analysisStatus === 'awaiting_configuration') {
-                    stopReportPolling();
-                    checkButton.hidden = false;
-                    checkButton.disabled = false;
-                    checkButton.textContent = 'بررسی دوباره گزارش';
-                } else if (reportPollAttempts < 24) {
+                if (status === 'failed' || status === 'awaiting_manual' || status === 'awaiting_configuration' || status === 'not_consented') {
+                    var errors = {
+                        failed: 'در ساخت گزارش خودکار وقفه‌ای رخ داده است. درخواست و تصاویر شما محفوظ‌اند؛ با دریافت دوباره گزارش تلاش کنید یا با مشاور آرتالند در ارتباط باشید.',
+                        awaiting_manual: 'اطلاعات پروژه ثبت شده و برای بررسی کارشناسی آرتالند آماده است.',
+                        awaiting_configuration: 'درخواست شما ثبت شده است؛ سرویس تحلیل هوشمند هنوز در تنظیمات سایت آماده نیست.',
+                        not_consented: 'برای این درخواست گزارش هوشمند ثبت نشده است. کارشناسان آرتالند می‌توانند درخواست شما را بررسی کنند.'
+                    };
+                    showReportRetry(errors[status] || errors.failed);
+                    return;
+                }
+
+                if (status === 'completed' || status === 'report_unavailable') {
                     reportPollAttempts += 1;
-                    reportPollTimer = window.setTimeout(function () { checkAnalysisReport(false); }, 5000);
+                    if (reportPollAttempts <= 20) {
+                        setAnalysisWaitMessage('ارزیابی تکمیل شده است؛ در حال آماده‌سازی نسخه قابل نمایش گزارش شما...', false);
+                        scheduleReportCheck(1500);
+                    } else {
+                        showReportRetry('ارزیابی در سرور تکمیل شده، اما دریافت محتوای گزارش با مشکل روبه‌رو است. اطلاعات پروژه محفوظ است؛ دوباره برای دریافت گزارش تلاش کنید.');
+                    }
+                    return;
+                }
+
+                var messages = {
+                    queued: 'در حال آماده‌سازی اطلاعات و تصاویر پروژه برای ارزیابی تخصصی...',
+                    processing: 'در حال تجزیه و تحلیل تصاویر، چیدمان، نورپردازی و متریال فضای شما...',
+                    retrying: 'در حال اتصال مجدد به موتور تحلیل هستیم؛ اطلاعات پروژه شما محفوظ است.'
+                };
+                setAnalysisWaitMessage(messages[status] || messages.queued, false);
+
+                reportPollAttempts += 1;
+                if (reportPollAttempts <= 80) {
+                    scheduleReportCheck(1500);
                 } else {
-                    checkButton.hidden = false;
-                    checkButton.disabled = false;
-                    checkButton.textContent = 'بررسی دوباره گزارش';
-                    state.textContent = 'ارزیابی شما در حال انجام است و ممکن است به زمان بیشتری نیاز داشته باشد. لینک پیگیری را ذخیره کنید؛ این صفحه را هم می‌توانید بعداً دوباره باز کنید.';
-                    stopReportPolling();
+                    showReportRetry('تحلیل پروژه بیشتر از زمان معمول طول کشیده است. درخواست شما محفوظ است؛ برای بررسی دوباره گزارش دکمه زیر را بزنید.');
                 }
             }).catch(function () {
-                state.textContent = 'درخواست شما ثبت شده است؛ ارتباط با سرویس گزارش موقتاً برقرار نشد. اطلاعات پروژه از بین نرفته و می‌توانید دوباره وضعیت را بررسی کنید.';
-                checkButton.hidden = false;
-                checkButton.disabled = false;
-                checkButton.textContent = 'تلاش دوباره برای دریافت گزارش';
-                stopReportPolling();
+                reportPollAttempts += 1;
+                if (reportPollAttempts <= 80) {
+                    setAnalysisWaitMessage('ارتباط با سرویس گزارش موقتاً ناپایدار است؛ در حال تلاش دوباره برای دریافت نتیجه...', false);
+                    scheduleReportCheck(2000);
+                } else {
+                    showReportRetry('در دریافت گزارش وقفه‌ای رخ داده است. اطلاعات پروژه شما ثبت شده و از بین نرفته است؛ دوباره تلاش کنید.');
+                }
             }).finally(function () {
+                reportPollInFlight = false;
                 if (manual) { checkButton.disabled = false; }
             });
         }
@@ -790,8 +823,9 @@
             root.querySelector('[data-request-id]').textContent = '#' + currentRequestId;
             setStage('success');
             updateTrackingLink();
-            root.querySelector('[data-analysis-state]').textContent = 'در حال بازیابی آخرین وضعیت پروژه و گزارش ارزیابی شما...';
+            assessmentStartedAt = 0;
             reportPollAttempts = 0;
+            setAnalysisWaitMessage('در حال بازیابی گزارش ثبت‌شده پروژه شما...', false);
             checkAnalysisReport(false);
         }
 
@@ -879,8 +913,9 @@
                 setStage('success');
                 rememberRequestInUrl();
                 var state = root.querySelector('[data-analysis-state]');
-                state.textContent = 'ارزیابی اختصاصی پروژه شما آغاز شد. ابتدا تصاویر و مشخصات بررسی می‌شوند و سپس نتیجه در همین صفحه قرار می‌گیرد.';
+                assessmentStartedAt = Date.now();
                 reportPollAttempts = 0;
+                setAnalysisWaitMessage('در حال تجزیه و تحلیل داده‌های پروژه شما؛ گزارش اختصاصی تا آماده‌شدن کامل همین‌جا نمایش داده می‌شود.', false);
                 checkAnalysisReport(false);
             }).catch(function (error) {
                 showAlert(root, error.message, 'is-error');
