@@ -567,6 +567,7 @@ final class ORIA_Admin
     {
         $labels = array(
             'request_created' => 'درخواست ثبت شد',
+            'customer_followup' => 'پیام یا درخواست تماس مشتری',
             'sales_updated' => 'اطلاعات پیگیری فروش به‌روزرسانی شد',
             'analysis_completed' => 'تحلیل تکمیل شد',
             'analysis_queued' => 'تحلیل در صف قرار گرفت',
