@@ -254,3 +254,5 @@
 @media print {
     .oria-customer-tools { display: none !important; }
 }
+
+.oria-request-progress [data-refresh-status] { min-height: 36px; margin-top: 4px; padding: 0 13px; font-size: 10px; }
