@@ -117,19 +117,19 @@ final class ORIA_Frontend
                             <div class="oria-property-type-grid">
                                 <label class="oria-property-card">
                                     <input type="radio" name="project_type" value="office">
-                                    <span class="oria-property-image"><img src="https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1100&q=82" alt="فضای داخلی دفتر کار"></span>
+                                    <span class="oria-property-image"><img src="' . esc_url(ORIA_URL . 'assets/images/project-office.svg') . '" alt="فضای داخلی دفتر کار"></span>
                                     <span class="oria-property-card-copy"><strong>دفتر کار و فضای شرکتی</strong><small>اتاق کار، فضای تیمی، مدیریت، جلسه و پذیرش</small></span>
                                     <span class="oria-property-check">✓</span>
                                 </label>
                                 <label class="oria-property-card">
                                     <input type="radio" name="project_type" value="administrative_building">
-                                    <span class="oria-property-image"><img src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1100&q=82" alt="ساختمان اداری"></span>
+                                    <span class="oria-property-image"><img src="' . esc_url(ORIA_URL . 'assets/images/project-building.svg') . '" alt="ساختمان اداری"></span>
                                     <span class="oria-property-card-copy"><strong>ساختمان اداری</strong><small>لابی، مشاعات، طبقات، راهروها و نمای ساختمان</small></span>
                                     <span class="oria-property-check">✓</span>
                                 </label>
                                 <label class="oria-property-card">
                                     <input type="radio" name="project_type" value="residential_apartment">
-                                    <span class="oria-property-image"><img src="https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1100&q=82" alt="فضای داخلی آپارتمان مسکونی"></span>
+                                    <span class="oria-property-image"><img src="' . esc_url(ORIA_URL . 'assets/images/project-apartment.svg') . '" alt="فضای داخلی آپارتمان مسکونی"></span>
                                     <span class="oria-property-card-copy"><strong>آپارتمان مسکونی</strong><small>پذیرایی، آشپزخانه، اتاق‌ها، سرویس و بالکن</small></span>
                                     <span class="oria-property-check">✓</span>
                                 </label>
