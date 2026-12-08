@@ -319,7 +319,7 @@ final class ORIA_Analysis_Engine
         $status = (int) wp_remote_retrieve_response_code($response);
         $body = json_decode((string) wp_remote_retrieve_body($response), true);
         if ($status < 200 || $status >= 300) {
-            return self::provider_http_error('groq', $status, $body);
+            return self::provider_http_error('groq', $status, $body, $api_key);
         }
 
         $text = isset($body['choices'][0]['message']['content']) ? $body['choices'][0]['message']['content'] : '';
@@ -372,7 +372,7 @@ final class ORIA_Analysis_Engine
         $status = (int) wp_remote_retrieve_response_code($response);
         $body = json_decode((string) wp_remote_retrieve_body($response), true);
         if ($status < 200 || $status >= 300) {
-            return self::provider_http_error('gapgpt', $status, $body);
+            return self::provider_http_error('gapgpt', $status, $body, $api_key);
         }
 
         $text = isset($body['choices'][0]['message']['content']) ? $body['choices'][0]['message']['content'] : '';
@@ -419,7 +419,7 @@ final class ORIA_Analysis_Engine
         $status = (int) wp_remote_retrieve_response_code($response);
         $body = json_decode((string) wp_remote_retrieve_body($response), true);
         if ($status < 200 || $status >= 300) {
-            return self::provider_http_error('gemini', $status, $body);
+            return self::provider_http_error('gemini', $status, $body, $api_key);
         }
 
         $parts = isset($body['candidates'][0]['content']['parts']) && is_array($body['candidates'][0]['content']['parts'])
@@ -429,7 +429,7 @@ final class ORIA_Analysis_Engine
         return self::decode_json_text(implode("\n", $texts));
     }
 
-    private static function provider_http_error($provider, $status, $body)
+    private static function provider_http_error($provider, $status, $body, $api_key = '')
     {
         $provider_code = '';
         $message = '';
@@ -443,7 +443,9 @@ final class ORIA_Analysis_Engine
         }
         $provider_code = sanitize_key($provider_code);
         $message = sanitize_text_field($message);
+        if (is_string($api_key) && $api_key !== '') { $message = str_replace($api_key, '[کلید مخفی]', $message); }
         $message = preg_replace('/(?:gsk_|AIza)[A-Za-z0-9_\-]+/', '[کلید مخفی]', $message);
+        $message = preg_replace('/Bearer\s+[^\s,;]+/i', 'Bearer [کلید مخفی]', $message);
         $message = substr($message, 0, 220);
         $safe_code = 'oria_ai_http_' . absint($status);
         if ($provider_code !== '') { $safe_code .= '_' . substr($provider_code, 0, 32); }
