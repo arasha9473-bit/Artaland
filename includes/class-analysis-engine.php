@@ -190,12 +190,20 @@ final class ORIA_Analysis_Engine
             return;
         }
 
-        $wpdb->update($analyses_table, array(
+        $report_json = wp_json_encode($report, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $analysis_saved = $wpdb->update($analyses_table, array(
             'status' => 'completed',
-            'report_json' => wp_json_encode($report, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            'report_json' => $report_json,
             'latency_ms' => $latency,
             'completed_at' => ORIA_Database::now(),
         ), array('id' => $analysis_id), array('%s', '%s', '%d', '%s'), array('%d'));
+
+        if ($analysis_saved !== 1 || !is_string($report_json) || $report_json === '') {
+            self::mark_request_failed($request_id);
+            self::add_event($request_id, 'analysis_failed', array('reason' => 'report_persist_failed'));
+            delete_transient($lock);
+            return;
+        }
 
         $wpdb->update($requests_table, array(
             'analysis_status' => 'completed',
@@ -498,6 +506,51 @@ final class ORIA_Analysis_Engine
             'sales_handoff' => self::clean_text(isset($report['sales_handoff']) ? $report['sales_handoff'] : 'برای تکمیل طراحی و برآورد، جلسه مشاوره و بازدید کارشناسی پیشنهاد می‌شود.', 1000),
         );
 
+        $clean['design_diagnosis'] = array();
+        $diagnosis = isset($report['design_diagnosis']) && is_array($report['design_diagnosis']) ? $report['design_diagnosis'] : array();
+        foreach (array('layout', 'circulation', 'lighting', 'materials', 'furniture_storage', 'accessibility') as $diagnosis_key) {
+            $clean['design_diagnosis'][$diagnosis_key] = self::clean_text(isset($diagnosis[$diagnosis_key]) ? $diagnosis[$diagnosis_key] : '', 900);
+        }
+
+        $clean['zone_assessments'] = array();
+        $zones = isset($report['zone_assessments']) && is_array($report['zone_assessments']) ? array_slice($report['zone_assessments'], 0, 12) : array();
+        foreach ($zones as $item) {
+            if (!is_array($item)) { continue; }
+            $confidence = isset($item['confidence']) ? sanitize_key($item['confidence']) : 'low';
+            if (!in_array($confidence, array('high', 'medium', 'low'), true)) { $confidence = 'low'; }
+            $clean['zone_assessments'][] = array(
+                'area' => self::clean_text(isset($item['area']) ? $item['area'] : 'بخش فضا', 120),
+                'observed_state' => self::clean_text(isset($item['observed_state']) ? $item['observed_state'] : '', 700),
+                'impact' => self::clean_text(isset($item['impact']) ? $item['impact'] : '', 700),
+                'recommendation' => self::clean_text(isset($item['recommendation']) ? $item['recommendation'] : '', 700),
+                'confidence' => $confidence,
+            );
+        }
+
+        $clean['material_palette'] = array();
+        $palette = isset($report['material_palette']) && is_array($report['material_palette']) ? array_slice($report['material_palette'], 0, 8) : array();
+        foreach ($palette as $item) {
+            if (!is_array($item)) { continue; }
+            $clean['material_palette'][] = array(
+                'element' => self::clean_text(isset($item['element']) ? $item['element'] : '', 120),
+                'material' => self::clean_text(isset($item['material']) ? $item['material'] : '', 500),
+                'color_family' => self::clean_text(isset($item['color_family']) ? $item['color_family'] : '', 180),
+                'reason' => self::clean_text(isset($item['reason']) ? $item['reason'] : '', 500),
+            );
+        }
+
+        $clean['execution_phases'] = array();
+        $phases = isset($report['execution_phases']) && is_array($report['execution_phases']) ? array_slice($report['execution_phases'], 0, 5) : array();
+        foreach ($phases as $item) {
+            if (!is_array($item)) { continue; }
+            $clean['execution_phases'][] = array(
+                'phase' => self::clean_text(isset($item['phase']) ? $item['phase'] : '', 120),
+                'goal' => self::clean_text(isset($item['goal']) ? $item['goal'] : '', 600),
+                'actions' => self::clean_string_list(isset($item['actions']) ? $item['actions'] : array(), 6),
+                'dependency' => self::clean_text(isset($item['dependency']) ? $item['dependency'] : '', 400),
+            );
+        }
+
         $observations = isset($report['visual_observations']) && is_array($report['visual_observations']) ? array_slice($report['visual_observations'], 0, 10) : array();
         foreach ($observations as $item) {
             if (!is_array($item)) { continue; }
@@ -517,11 +570,19 @@ final class ORIA_Analysis_Engine
             $scope = isset($item['scope']) ? sanitize_key($item['scope']) : 'consultation';
             if (!in_array($priority, array('high', 'medium', 'low'), true)) { $priority = 'medium'; }
             if (!in_array($scope, array('styling', 'light', 'partial', 'full', 'consultation'), true)) { $scope = 'consultation'; }
+            $effort = isset($item['effort']) ? sanitize_key($item['effort']) : 'medium';
+            $disruption = isset($item['disruption']) ? sanitize_key($item['disruption']) : 'medium';
+            if (!in_array($effort, array('low', 'medium', 'high'), true)) { $effort = 'medium'; }
+            if (!in_array($disruption, array('low', 'medium', 'high'), true)) { $disruption = 'medium'; }
             $clean['recommendations'][] = array(
                 'title' => self::clean_text(isset($item['title']) ? $item['title'] : '', 180),
                 'detail' => self::clean_text(isset($item['detail']) ? $item['detail'] : '', 900),
                 'priority' => $priority,
                 'scope' => $scope,
+                'benefit' => self::clean_text(isset($item['benefit']) ? $item['benefit'] : '', 500),
+                'implementation' => self::clean_text(isset($item['implementation']) ? $item['implementation'] : '', 600),
+                'effort' => $effort,
+                'disruption' => $disruption,
             );
         }
 
@@ -636,6 +697,7 @@ final class ORIA_Analysis_Engine
                 (int) $request->id,
                 'completed'
             ));
+            $report_loaded = false;
             if ($analysis && !empty($analysis->report_json)) {
                 $decoded = json_decode((string) $analysis->report_json, true);
                 $normalized = self::normalize_report($decoded);
@@ -644,6 +706,26 @@ final class ORIA_Analysis_Engine
                     $result['status'] = 'completed';
                     $result['analysis_status'] = 'completed';
                     $result['report_updated_at'] = sanitize_text_field((string) $analysis->completed_at);
+                    $report_loaded = true;
+                }
+            }
+
+            if (!$report_loaded) {
+                $latest = $wpdb->get_row($wpdb->prepare(
+                    "SELECT status, error_code FROM {$analyses}
+                     WHERE request_id = %d
+                     ORDER BY id DESC LIMIT 1",
+                    (int) $request->id
+                ));
+                if ($latest && in_array(sanitize_key((string) $latest->status), array('queued', 'processing', 'retrying', 'failed'), true)) {
+                    $result['status'] = sanitize_key((string) $latest->status);
+                    $result['analysis_status'] = sanitize_key((string) $latest->status);
+                } elseif (sanitize_key((string) $request->analysis_status) === 'completed') {
+                    $result['status'] = 'report_unavailable';
+                    $result['analysis_status'] = 'report_unavailable';
+                } elseif (empty($request->analysis_status) || sanitize_key((string) $request->analysis_status) === 'not_started') {
+                    $result['status'] = 'queued';
+                    $result['analysis_status'] = 'queued';
                 }
             }
         }
