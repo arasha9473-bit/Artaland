@@ -11,6 +11,12 @@ final class ORIA_Request_Service
             'callback' => array(__CLASS__, 'create_request'),
         ));
 
+        register_rest_route('oria/v1', '/requests/(?P<id>\\d+)/images', array(
+            'methods' => WP_REST_Server::CREATABLE,
+            'permission_callback' => '__return_true',
+            'callback' => array(__CLASS__, 'add_customer_images'),
+            'args' => array('id' => array('validate_callback' => 'is_numeric')),
+        ));
         register_rest_route('oria/v1', '/requests/(?P<id>\d+)/report', array(
             'methods' => WP_REST_Server::READABLE,
             'permission_callback' => '__return_true',
@@ -263,12 +269,114 @@ final class ORIA_Request_Service
             return new WP_Error('oria_request_not_found', 'درخواستی با این مشخصات پیدا نشد.', array('status' => 404));
         }
 
+        $media_table = ORIA_Database::table('media');
+        $image_count = (int) $wpdb->get_var($wpdb->prepare(
+            "SELECT COUNT(*) FROM {$media_table} WHERE request_id = %d",
+            $id
+        ));
+
         return rest_ensure_response(array(
             'request_id' => (int) $row->id,
             'status' => $row->status,
             'analysis_status' => $row->analysis_status,
+            'image_count' => $image_count,
+            'additional_images_remaining' => max(0, ORIA_Media_Storage::MAX_TOTAL_FILES - $image_count),
             'created_at' => $row->created_at,
             'updated_at' => $row->updated_at,
+        ));
+    }
+
+    public static function add_customer_images(WP_REST_Request $request)
+    {
+        global $wpdb;
+
+        $id = absint($request['id']);
+        $token = sanitize_text_field((string) $request->get_header('x-oria-request-token'));
+        if ($token === '') { $token = sanitize_text_field((string) $request->get_param('request_token')); }
+        if (!$id || !preg_match('/^[a-f0-9]{64}$/', $token)) {
+            return new WP_Error('oria_invalid_request_token', 'شناسه درخواست یا توکن معتبر نیست.', array('status' => 400));
+        }
+
+        $rate_key = 'oria_customer_images_' . $id . '_' . substr(hash_hmac('sha256', $token, wp_salt('auth')), 0, 16);
+        $rate_count = (int) get_transient($rate_key);
+        if ($rate_count >= 3) {
+            return new WP_Error('oria_image_rate_limit', 'تعداد دفعات افزودن تصویر در این بازه بیش از حد مجاز است. بعداً دوباره تلاش کنید.', array('status' => 429));
+        }
+
+        $file_params = $request->get_file_params();
+        if (empty($file_params) && !empty($_FILES['images'])) {
+            $file_params = array('images' => $_FILES['images']);
+        }
+        $image_files = isset($file_params['images']) ? $file_params['images'] : array();
+        $normalized_files = ORIA_Media_Storage::normalize_files($image_files);
+        if (empty($normalized_files)) {
+            return new WP_Error('oria_images_required', 'حداقل یک تصویر برای افزودن انتخاب کنید.', array('status' => 400));
+        }
+        if (count($normalized_files) > ORIA_Media_Storage::MAX_ADDITIONAL_BATCH) {
+            return new WP_Error('oria_too_many_images', 'در هر بار حداکثر سه تصویر تکمیلی می‌توانید ارسال کنید.', array('status' => 400));
+        }
+
+        $requests_table = ORIA_Database::table('requests');
+        $media_table = ORIA_Database::table('media');
+        $events_table = ORIA_Database::table('events');
+        $stored_token = hash_hmac('sha256', $token, wp_salt('auth'));
+
+        // Lock the request row so simultaneous uploads cannot exceed the
+        // six-image lifetime cap for this project.
+        $wpdb->query('START TRANSACTION');
+        $row = $wpdb->get_row($wpdb->prepare(
+            "SELECT id, customer_id FROM {$requests_table} WHERE id = %d AND public_token = %s LIMIT 1 FOR UPDATE",
+            $id,
+            $stored_token
+        ));
+        if (!$row) {
+            $wpdb->query('ROLLBACK');
+            return new WP_Error('oria_request_not_found', 'درخواستی با این مشخصات پیدا نشد.', array('status' => 404));
+        }
+
+        $current_count = (int) $wpdb->get_var($wpdb->prepare(
+            "SELECT COUNT(*) FROM {$media_table} WHERE request_id = %d",
+            $id
+        ));
+        $remaining = max(0, ORIA_Media_Storage::MAX_TOTAL_FILES - $current_count);
+        if (count($normalized_files) > $remaining) {
+            $wpdb->query('ROLLBACK');
+            return new WP_Error('oria_image_capacity_reached', 'برای این درخواست فقط ' . $remaining . ' تصویر دیگر قابل افزودن است.', array('status' => 400));
+        }
+
+        $event_inserted = $wpdb->insert($events_table, array(
+            'request_id' => $id,
+            'customer_id' => (int) $row->customer_id,
+            'actor_user_id' => null,
+            'event_type' => 'customer_images_added',
+            'event_data' => wp_json_encode(array(
+                'note' => count($normalized_files) . ' تصویر تکمیلی توسط مشتری ارسال شد. این تصاویر برای بررسی انسانی هستند و به سرویس هوش مصنوعی ارسال نمی‌شوند.',
+                'image_count' => count($normalized_files),
+                'ai_processing' => false,
+            )),
+            'created_at' => ORIA_Database::now(),
+        ));
+        if (!$event_inserted) {
+            $wpdb->query('ROLLBACK');
+            return new WP_Error('oria_image_event_failed', 'ثبت سابقه ارسال تصاویر انجام نشد. دوباره تلاش کنید.', array('status' => 500));
+        }
+
+        $stored = ORIA_Media_Storage::store_for_request($id, $image_files, 'customer_additional');
+        if (is_wp_error($stored)) {
+            $wpdb->query('ROLLBACK');
+            return $stored;
+        }
+
+        $wpdb->query('COMMIT');
+        set_transient($rate_key, $rate_count + 1, HOUR_IN_SECONDS);
+
+        $total = $current_count + (int) $stored;
+        return rest_ensure_response(array(
+            'success' => true,
+            'added' => (int) $stored,
+            'image_count' => $total,
+            'additional_images_remaining' => max(0, ORIA_Media_Storage::MAX_TOTAL_FILES - $total),
+            'message' => 'تصاویر تکمیلی با موفقیت و به‌صورت خصوصی ذخیره شدند. این تصاویر فقط برای بررسی تیم آرتالند هستند و به سرویس هوش مصنوعی ارسال نمی‌شوند.',
         ));
     }
 
