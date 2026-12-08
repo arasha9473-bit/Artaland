@@ -4,7 +4,7 @@ Standalone WordPress plugin for office renovation lead capture, customer managem
 
 ## Current release
 
-**0.4.0 — Vision analysis, Mixed customer report, and sales prioritization**
+**0.5.0 — Customer tracking portal and direct follow-up**
 
 ### Included
 - Standalone WordPress plugin bootstrap and versioned custom tables.
@@ -23,6 +23,9 @@ Standalone WordPress plugin for office renovation lead capture, customer managem
 - Background analysis queue, bounded retry for temporary provider/network errors, run history, and manual rerun from the request detail page.
 - Validated Persian Mixed report with visual observations, strengths, opportunities, recommendations, style direction, next steps, and site-visit questions.
 - Secure customer report endpoint protected by a one-time request token; customer can check status and print/save the report as PDF.
+- Personal customer tracking link that can be copied/shared and reopened later to restore request progress and the Mixed report without re-entering contact or project details.
+- Customer-facing request timeline showing submitted, contacted, site-visit, and proposal stages.
+- Secure customer follow-up form for sending a message (up to 1,200 characters) or choosing a preferred callback window; submissions are rate-limited and appear in the request activity history.
 - Internal-only lead-priority score (never returned to customers) based on declared project size, budget range, renovation scope, preferred timing, and form completeness.
 - Customer and request records are created transactionally.
 - Optional pattern notification to customer after successful request registration.
@@ -212,7 +215,8 @@ The shortcode renders a responsive Persian RTL application with a deep black/cha
 2. MelliPayamak OTP and pattern notification lifecycle.
 3. Dynamic frontend, private image upload, and request detail screens.
 4. Vision provider integration and validated Mixed report.
-5. Portfolio matching, sales workflow, security hardening, and release packaging.
+5. Customer tracking portal, request progress timeline, and secure customer follow-up.
+6. Portfolio matching, sales workflow, security hardening, and release packaging.
 
 ## Security notes
 
