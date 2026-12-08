@@ -606,6 +606,7 @@ final class ORIA_Analysis_Engine
     {
         global $wpdb;
         $requests = ORIA_Database::table('requests');
+        $analyses = ORIA_Database::table('analyses');
         $stored = hash_hmac('sha256', (string) $token, wp_salt('auth'));
         $request = $wpdb->get_row($wpdb->prepare(
             "SELECT id, ai_processing_consent, analysis_status FROM {$requests} WHERE id = %d AND public_token = %s LIMIT 1",
@@ -613,15 +614,46 @@ final class ORIA_Analysis_Engine
         ));
         if (!$request) { return new WP_Error('oria_report_not_found', 'درخواست یا توکن دسترسی معتبر نیست.', array('status' => 404)); }
 
-        $result = array('request_id' => (int) $request->id, 'status' => $request->analysis_status, 'report' => null);
-        if ($request->analysis_status === 'completed') {
-            $analysis = self::latest_analysis($request_id);
-            if ($analysis && $analysis->status === 'completed') {
+        $result = array(
+            'request_id' => (int) $request->id,
+            'status' => sanitize_key((string) $request->analysis_status),
+            'analysis_status' => sanitize_key((string) $request->analysis_status),
+            'report' => null,
+        );
+
+        if (empty($request->ai_processing_consent)) {
+            $result['status'] = 'not_consented';
+            $result['analysis_status'] = 'not_consented';
+        } else {
+            // Look up the latest successful report rather than blindly relying on
+            // the latest attempt row. A later transient retry must not hide a
+            // report which has already completed successfully.
+            $analysis = $wpdb->get_row($wpdb->prepare(
+                "SELECT report_json, completed_at
+                 FROM {$analyses}
+                 WHERE request_id = %d AND status = %s
+                 ORDER BY id DESC LIMIT 1",
+                (int) $request->id,
+                'completed'
+            ));
+            if ($analysis && !empty($analysis->report_json)) {
                 $decoded = json_decode((string) $analysis->report_json, true);
                 $normalized = self::normalize_report($decoded);
-                if (!is_wp_error($normalized)) { $result['report'] = $normalized; }
+                if (!is_wp_error($normalized)) {
+                    $result['report'] = $normalized;
+                    $result['status'] = 'completed';
+                    $result['analysis_status'] = 'completed';
+                    $result['report_updated_at'] = sanitize_text_field((string) $analysis->completed_at);
+                }
             }
         }
-        return rest_ensure_response($result);
+
+        $response = rest_ensure_response($result);
+        if ($response instanceof WP_REST_Response) {
+            $response->header('Cache-Control', 'private, no-store, no-cache, must-revalidate, max-age=0');
+            $response->header('Pragma', 'no-cache');
+            $response->header('Expires', 'Wed, 11 Jan 1984 05:00:00 GMT');
+        }
+        return $response;
     }
 }
