@@ -57,7 +57,7 @@ final class ORIA_Settings
 
     public static function default_fields()
     {
-        $photo_atlas = 'assets/images/artaland-interior-atlas.webp';
+        $photo_atlas = 'assets/images/artaland-interior-atlas.svg';
         $office_image = $photo_atlas . '#slot-0';
         $building_image = $photo_atlas . '#slot-5';
         $home_image = $photo_atlas . '#slot-3';
