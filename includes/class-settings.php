@@ -124,27 +124,27 @@ final class ORIA_Settings
 
     public static function default_fields()
     {
-        $office_image = 'assets/images/photos/office-open-plan.webp';
-        $building_image = 'assets/images/photos/building-exterior.webp';
-        $home_image = 'assets/images/photos/apartment-living.webp';
-        $meeting_image = 'assets/images/photos/office-meeting.webp';
-        $clean_image = 'assets/images/photos/modern-material-detail.webp';
-        $warm_image = 'assets/images/photos/apartment-living.webp';
-        $open_office_image = 'assets/images/photos/office-open-plan.webp';
-        $private_office_image = 'assets/images/photos/office-executive.webp';
-        $lobby_image = 'assets/images/photos/reception-lobby.webp';
-        $corridor_image = 'assets/images/photos/office-corridor.webp';
-        $facade_image = 'assets/images/photos/building-exterior.webp';
-        $kitchen_image = 'assets/images/photos/apartment-kitchen.webp';
-        $bedroom_image = 'assets/images/photos/apartment-bedroom.webp';
-        $bathroom_image = 'assets/images/photos/apartment-bathroom.webp';
-        $occupied_image = 'assets/images/photos/apartment-living.webp';
-        $vacant_image = 'assets/images/photos/apartment-bedroom.webp';
-        $new_unit_image = 'assets/images/photos/reception-lobby.webp';
-        $industrial_image = 'assets/images/photos/industrial-coworking.webp';
-        $classic_image = 'assets/images/photos/office-executive.webp';
-        $functional_image = 'assets/images/photos/office-open-plan.webp';
-        $warm_style_image = 'assets/images/photos/apartment-living.webp';
+        $office_image = 'assets/images/photos/office-open-plan.svg';
+        $building_image = 'assets/images/photos/building-exterior.svg';
+        $home_image = 'assets/images/photos/apartment-living.svg';
+        $meeting_image = 'assets/images/photos/office-meeting.svg';
+        $clean_image = 'assets/images/photos/office-executive.svg';
+        $warm_image = 'assets/images/photos/apartment-living.svg';
+        $open_office_image = 'assets/images/photos/office-open-plan.svg';
+        $private_office_image = 'assets/images/photos/office-executive.svg';
+        $lobby_image = 'assets/images/photos/reception-lobby.svg';
+        $corridor_image = 'assets/images/photos/office-corridor.svg';
+        $facade_image = 'assets/images/photos/building-exterior.svg';
+        $kitchen_image = 'assets/images/photos/apartment-kitchen.svg';
+        $bedroom_image = 'assets/images/photos/apartment-bedroom.svg';
+        $bathroom_image = 'assets/images/photos/apartment-bathroom.svg';
+        $occupied_image = 'assets/images/photos/apartment-living.svg';
+        $vacant_image = 'assets/images/photos/apartment-bedroom.svg';
+        $new_unit_image = 'assets/images/photos/reception-lobby.svg';
+        $industrial_image = 'assets/images/photos/office-meeting.svg';
+        $classic_image = 'assets/images/photos/office-executive.svg';
+        $functional_image = 'assets/images/photos/office-open-plan.svg';
+        $warm_style_image = 'assets/images/photos/apartment-living.svg';
 
         return array(
             array('key' => 'company_name', 'label' => 'نام شرکت یا مجموعه', 'type' => 'text', 'section' => 'contact', 'project_types' => array('all'), 'required' => 0, 'enabled' => 1, 'options' => array()),
