@@ -530,6 +530,7 @@
         });
 
         function renderCustomerReport(report) {
+            stopAnalysisMessageRotation();
             var reportRoot = root.querySelector('[data-report-body]');
             reportRoot.innerHTML = '';
 
@@ -677,6 +678,33 @@
             if (retryButton) { retryButton.hidden = true; }
         }
 
+        function stopAnalysisMessageRotation() {
+            if (analysisMessageTimer) {
+                window.clearInterval(analysisMessageTimer);
+                analysisMessageTimer = null;
+            }
+        }
+
+        function startAnalysisMessageRotation() {
+            if (analysisMessageTimer) { return; }
+            var messages = [
+                'در حال دسته‌بندی مشخصات و اولویت‌های پروژه شما...',
+                'تصاویر ارسالی از نظر چیدمان و کیفیت بصری بررسی می‌شوند...',
+                'نورپردازی، رنگ‌ها و هماهنگی اجزای فضا در حال ارزیابی است...',
+                'پیشنهادهای متناسب با نوع ملک و سطح بازسازی در حال تدوین است...'
+            ];
+            analysisMessageTimer = window.setInterval(function () {
+                var state = root.querySelector('[data-analysis-state]');
+                var waitPanel = root.querySelector('[data-analysis-wait]');
+                if (!state || !waitPanel || waitPanel.hidden || waitPanel.classList.contains('is-error')) {
+                    stopAnalysisMessageRotation();
+                    return;
+                }
+                state.textContent = messages[analysisMessageIndex % messages.length];
+                analysisMessageIndex += 1;
+            }, 3600);
+        }
+
         function setAnalysisWaitMessage(message, isError) {
             var waitPanel = root.querySelector('[data-analysis-wait]');
             var state = root.querySelector('[data-analysis-state]');
@@ -685,6 +713,11 @@
                 waitPanel.classList.toggle('is-error', !!isError);
             }
             if (state) { state.textContent = message; }
+            if (isError) {
+                stopAnalysisMessageRotation();
+            } else {
+                startAnalysisMessageRotation();
+            }
         }
 
         function stopReportPolling() {
@@ -733,7 +766,8 @@
                     var remaining = Math.max(0, 15000 - elapsed);
 
                     if (remaining > 0) {
-                        setAnalysisWaitMessage('بررسی تخصصی انجام شد؛ گزارش اختصاصی شما در حال نهایی‌سازی است...', false);
+                        setAnalysisWaitMessage('تحلیل پروژه کامل شده است؛ گزارش اختصاصی شما در حال آماده‌سازی برای نمایش است...', false);
+                        stopAnalysisMessageRotation();
                         window.setTimeout(function () {
                             assessmentStartedAt = 0;
                             renderCustomerReport(data.report);
