@@ -180,6 +180,37 @@ final class ORIA_Settings
         $saved = get_option(self::OPTION_KEY, array());
         $settings = wp_parse_args(is_array($saved) ? $saved : array(), self::default_settings());
 
+        if (!get_option('oria_contact_settings_migrated', false)) {
+            $legacy_contact = get_option('oria_contact_box_settings', array());
+            if (is_array($legacy_contact) && !empty($legacy_contact)) {
+                $defaults = self::default_settings();
+                if (isset($legacy_contact['enabled'])) {
+                    $settings['contact_box_enabled'] = !empty($legacy_contact['enabled']) ? 1 : 0;
+                }
+                if (!empty($legacy_contact['title']) && $settings['contact_title'] === $defaults['contact_title']) {
+                    $settings['contact_title'] = sanitize_text_field($legacy_contact['title']);
+                }
+                if (!empty($legacy_contact['message']) && $settings['contact_description'] === $defaults['contact_description']) {
+                    $settings['contact_description'] = sanitize_textarea_field($legacy_contact['message']);
+                }
+                if (empty($settings['contact_methods'])) {
+                    $legacy_methods = array();
+                    foreach (array('phone', 'whatsapp', 'email', 'url') as $method_type) {
+                        if (!empty($legacy_contact[$method_type])) {
+                            $titles = array('phone' => 'تماس تلفنی', 'whatsapp' => 'واتساپ', 'email' => 'ایمیل', 'url' => 'صفحه مشاوره');
+                            $buttons = array('phone' => 'تماس با مشاور', 'whatsapp' => 'گفت‌وگو در واتساپ', 'email' => 'ارسال ایمیل', 'url' => isset($legacy_contact['button_label']) ? $legacy_contact['button_label'] : 'درخواست مشاوره');
+                            $legacy_methods[] = $method_type . '|' . $titles[$method_type] . '|' . sanitize_text_field($legacy_contact[$method_type]) . '|' . sanitize_text_field($buttons[$method_type]);
+                        }
+                    }
+                    if (!empty($legacy_methods)) {
+                        $settings['contact_methods'] = implode("\\n", $legacy_methods);
+                    }
+                }
+                update_option(self::OPTION_KEY, $settings, false);
+            }
+            update_option('oria_contact_settings_migrated', 1, false);
+        }
+
         // Move existing installations to GapGPT once; admins may choose another provider afterwards.
         if (!get_option('oria_gapgpt_provider_migrated', false)) {
             $settings['ai_provider'] = 'gapgpt';
