@@ -700,52 +700,70 @@ final class ORIA_Analysis_Engine
             'report' => null,
         );
 
-        // A persisted completed report is authoritative. Do not hide it because
-        // an older request row has a stale consent flag or a newer attempt changed
-        // the request-level state after the report was successfully saved.
-        $analysis = $wpdb->get_row($wpdb->prepare(
+        // Search several completed attempts. The newest row can be incomplete or
+        // malformed after a retry, while an earlier completed report is still valid.
+        $completed_rows = $wpdb->get_results($wpdb->prepare(
             "SELECT report_json, completed_at
              FROM {$analyses}
-             WHERE request_id = %d AND status = %s AND report_json <> ''
-             ORDER BY id DESC LIMIT 1",
+             WHERE request_id = %d AND status = %s AND report_json IS NOT NULL AND report_json <> ''
+             ORDER BY id DESC LIMIT 12",
             (int) $request->id,
             'completed'
         ));
-        if ($analysis && !empty($analysis->report_json)) {
-            $decoded = json_decode((string) $analysis->report_json, true);
-            // Customer delivery must accept valid legacy reports that predate the
-            // expanded 2.0 report schema; the pipeline remains strict for new runs.
-            $normalized = self::normalize_report($decoded, false);
-            if (!is_wp_error($normalized)) {
+
+        $report_loaded = false;
+        if (is_array($completed_rows)) {
+            foreach ($completed_rows as $analysis) {
+                if (empty($analysis->report_json)) { continue; }
+                $decoded = json_decode((string) $analysis->report_json, true);
+                if (is_string($decoded)) {
+                    $decoded_again = json_decode($decoded, true);
+                    if (is_array($decoded_again)) { $decoded = $decoded_again; }
+                }
+                if (isset($decoded['report']) && is_array($decoded['report'])) {
+                    $decoded = $decoded['report'];
+                } elseif (isset($decoded['data']['report']) && is_array($decoded['data']['report'])) {
+                    $decoded = $decoded['data']['report'];
+                } elseif (isset($decoded['result']['report']) && is_array($decoded['result']['report'])) {
+                    $decoded = $decoded['result']['report'];
+                } elseif (isset($decoded['analysis']['report']) && is_array($decoded['analysis']['report'])) {
+                    $decoded = $decoded['analysis']['report'];
+                }
+
+                // Customer delivery accepts valid reports created before the
+                // expanded schema. It does not require all new sections to exist.
+                $normalized = self::normalize_report($decoded, false);
+                if (is_wp_error($normalized)) { continue; }
+
                 $result['report'] = $normalized;
                 $result['status'] = 'completed';
                 $result['analysis_status'] = 'completed';
                 $result['report_updated_at'] = sanitize_text_field((string) $analysis->completed_at);
-            } else {
-                $result['status'] = 'report_unavailable';
-                $result['analysis_status'] = 'report_unavailable';
-                $result['report_error'] = 'invalid_saved_report';
+                $report_loaded = true;
+                break;
             }
-        } elseif (empty($request->ai_processing_consent)) {
-            $result['status'] = 'not_consented';
-            $result['analysis_status'] = 'not_consented';
-        } else {
+        }
+
+        if (!$report_loaded) {
             $latest = $wpdb->get_row($wpdb->prepare(
                 "SELECT status, error_code FROM {$analyses}
                  WHERE request_id = %d
                  ORDER BY id DESC LIMIT 1",
                 (int) $request->id
             ));
-            if ($latest) {
-                $latest_status = sanitize_key((string) $latest->status);
-                if (in_array($latest_status, array('queued', 'processing', 'retrying', 'failed'), true)) {
-                    $result['status'] = $latest_status;
-                    $result['analysis_status'] = $latest_status;
-                } elseif ($latest_status === 'completed') {
-                    $result['status'] = 'report_unavailable';
-                    $result['analysis_status'] = 'report_unavailable';
-                }
-            } elseif (empty($request->analysis_status) || sanitize_key((string) $request->analysis_status) === 'not_started') {
+            $latest_status = $latest ? sanitize_key((string) $latest->status) : '';
+
+            if (in_array($latest_status, array('queued', 'processing', 'retrying', 'failed'), true)) {
+                $result['status'] = $latest_status;
+                $result['analysis_status'] = $latest_status;
+            } elseif ($latest_status === 'completed' || sanitize_key((string) $request->analysis_status) === 'completed') {
+                $result['status'] = 'report_unavailable';
+                $result['analysis_status'] = 'report_unavailable';
+                $result['report_error'] = 'completed_report_not_readable';
+            } elseif (empty($request->ai_processing_consent)) {
+                $result['status'] = 'not_consented';
+                $result['analysis_status'] = 'not_consented';
+            } elseif ($latest_status === '' && (empty($request->analysis_status) || sanitize_key((string) $request->analysis_status) === 'not_started')) {
                 $result['status'] = 'queued';
                 $result['analysis_status'] = 'queued';
             }
