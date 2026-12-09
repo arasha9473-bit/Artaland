@@ -203,7 +203,7 @@ final class ORIA_Settings
                         }
                     }
                     if (!empty($legacy_methods)) {
-                        $settings['contact_methods'] = implode("\\n", $legacy_methods);
+                        $settings['contact_methods'] = implode("\n", $legacy_methods);
                     }
                 }
                 update_option(self::OPTION_KEY, $settings, false);
