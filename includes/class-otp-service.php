@@ -29,7 +29,7 @@ final class ORIA_OTP_Service
         $file = ORIA_PATH . $relative_path;
         if (!is_file($file) || !is_readable($file)) { return ''; }
         $contents = file_get_contents($file);
-        if (is_string($contents) && preg_match('/<image\\b[^>]*\\bhref=["\\']data:image\\/webp;base64,([A-Za-z0-9+\\/=]+)["\\']/i', $contents, $matches)) {
+        if (is_string($contents) && preg_match('/<image\b[^>]*\bhref="data:image\/webp;base64,([A-Za-z0-9+\/=]+)"/i', $contents, $matches)) {
             return 'data:image/webp;base64,' . $matches[1];
         }
         return esc_url_raw(ORIA_URL . $relative_path . '?ver=' . rawurlencode(ORIA_VERSION));
