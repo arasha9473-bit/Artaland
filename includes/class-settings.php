@@ -133,7 +133,7 @@ final class ORIA_Settings
         $open_office_image = 'assets/images/photos/office-open-plan.svg';
         $private_office_image = 'assets/images/photos/office-executive.svg';
         $lobby_image = 'assets/images/photos/reception-lobby.svg';
-        $corridor_image = 'assets/images/photos/office-corridor.svg';
+        $corridor_image = 'assets/images/photos/office-meeting.svg';
         $facade_image = 'assets/images/photos/building-exterior.svg';
         $kitchen_image = 'assets/images/photos/apartment-kitchen.svg';
         $bedroom_image = 'assets/images/photos/apartment-bedroom.svg';
@@ -379,6 +379,40 @@ final class ORIA_Settings
             unset($saved_field);
             update_option(self::FIELDS_KEY, $fields, false);
             update_option('oria_form_schema_version', 6, false);
+        }
+
+        if ($version < 7) {
+            $default_image_map = array();
+            foreach ($defaults as $default_field) {
+                if (empty($default_field['key']) || empty($default_field['options']) || !is_array($default_field['options'])) { continue; }
+                foreach ($default_field['options'] as $default_option) {
+                    $parts = explode('|', (string) $default_option, 3);
+                    if (count($parts) === 3) {
+                        $default_image_map[sanitize_key($default_field['key']) . '|' . trim($parts[1])] = trim($parts[2]);
+                    }
+                }
+            }
+            foreach ($fields as &$saved_field) {
+                if (empty($saved_field['key']) || empty($saved_field['options']) || !is_array($saved_field['options'])) { continue; }
+                $field_key = sanitize_key($saved_field['key']);
+                foreach ($saved_field['options'] as &$saved_option) {
+                    $parts = explode('|', (string) $saved_option, 3);
+                    if (count($parts) !== 3) { continue; }
+                    $map_key = $field_key . '|' . trim($parts[1]);
+                    if (isset($default_image_map[$map_key])) {
+                        $saved_option = trim($parts[0]) . '|' . trim($parts[1]) . '|' . $default_image_map[$map_key];
+                        continue;
+                    }
+                    $image_path = ltrim(trim($parts[2]), '/');
+                    if ($image_path !== '' && (strpos($image_path, 'assets/images/') !== 0 || !is_file(ORIA_PATH . $image_path))) {
+                        $saved_option = trim($parts[0]) . '|' . trim($parts[1]) . '|';
+                    }
+                }
+                unset($saved_option);
+            }
+            unset($saved_field);
+            update_option(self::FIELDS_KEY, $fields, false);
+            update_option('oria_form_schema_version', 7, false);
         }
 
         $fields = array_values(array_filter($fields, 'is_array'));
