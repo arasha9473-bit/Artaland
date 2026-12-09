@@ -4,14 +4,14 @@ Standalone WordPress plugin for office renovation lead capture, customer managem
 
 ## Current release
 
-**0.9.8 — Independent local photo assets, premium analysis wait experience, reliable report display, and configurable consultation contact box**
+**0.9.9 — Direct WebP photo delivery, resilient customer report retrieval, rotating analysis wait screen, and unified consultation settings**
 
 ### Included
 - Standalone WordPress plugin bootstrap and versioned custom tables.
 - Admin dashboard with separate Customers, Requests, and SMS Logs pages.
 - Configurable form fields by section (contact, property, needs, preferences, extra notes) and property scope (office, administrative building, residential apartment): add, edit, enable/disable, delete, and reorder.
-- Visual choice fields with local image cards; built-in property/space/style selections now use bundled local photographic atlas crops, while all asset delivery remains on the plugin host and does not rely on external image servers. Option rows support label|value|image_url, and custom visual options accept only files packaged within assets/images; external image URLs are discarded.
-- Form schema v5 migrates built-in visual options to the bundled local photo atlas; multi-select image options preserve their image references in the public form configuration. Form administrators can only reference existing local files inside assets/images; remote image URLs are removed.
+- Visual choice fields with local image cards; built-in property/space/style selections use bundled local photographic assets. Embedded WebP image data is delivered directly to image elements to avoid nested SVG/WebP rendering failures and external image dependencies. Option rows support label|value|image_url, and custom visual options accept only files packaged within assets/images; external image URLs are discarded.
+- Form schema v7 migrates saved visual options to verified local photo assets; image-select and image-multi-select fields both receive direct local WebP image sources. Form administrators can only reference existing local files inside assets/images; remote image URLs are removed.
 - A five-step customer wizard for office/workplace, administrative buildings, and residential apartments, with property-specific architecture questions and inline supplementary notes.
 - Settings for general behavior, MelliPayamak, AI providers, and privacy.
 - MelliPayamak REST adapter for approved pattern messages only.
@@ -37,6 +37,15 @@ Standalone WordPress plugin for office renovation lead capture, customer managem
 - Public form configuration and request status endpoints.
 - No ordinary SMS, promotional SMS, bulk SMS, voice, or AI-generated after-renovation images are implemented.
 
+
+### 0.9.9 changes
+- Replaced nested SVG-to-WebP image rendering with direct WebP data sources for both the three property cards and all configured visual choice fields.
+- Added a form schema v7 migration that repairs saved image option paths and replaces the previously missing corridor image reference.
+- Added image-load fallbacks so a failed asset does not leave an empty or broken image frame.
+- Hardened customer report delivery by checking multiple completed analysis attempts and unwrapping common legacy/nested report payloads before normalization.
+- Replaced the older contact-settings frontend injection with the single configurable consultant box in the plugin's own Settings tab; existing legacy contact values are migrated.
+- Refined the customer wait screen with rotating analysis messages, a modern spinner, a 15-second minimum presentation for new submissions, and report rendering only after a valid result is received.
+
 ## Requirements
 
 - WordPress 6.4+
@@ -55,7 +64,7 @@ Standalone WordPress plugin for office renovation lead capture, customer managem
 - Replaced the shared photo-atlas crop approach with independent, bundled, per-section SVG photo assets that embed local WebP photography; property cards and single/multiple visual choices now resolve their own files.
 - Added a premium rotating analysis-wait screen with a minimum 15-second presentation for new requests; it continues waiting when the server is still processing and switches to the report as soon as it becomes available.
 - Relaxed report delivery validation so an otherwise valid summary is not discarded solely because optional recommendation arrays are empty, preventing some completed requests from appearing blank to customers.
-- Added a WordPress Settings page for the post-report consultation box. Administrators can configure its heading, message, telephone, WhatsApp, email, and consultation-page URL; only configured contact methods are shown.
+- Added a configurable post-report consultation box. Administrators can configure its heading, message, and any number of telephone, WhatsApp, email, or consultation-page options from the plugin Settings > Consultant tab.
 
 ## Installation
 
