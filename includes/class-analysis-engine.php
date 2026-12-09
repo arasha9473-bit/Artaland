@@ -700,8 +700,9 @@ final class ORIA_Analysis_Engine
             'report' => null,
         );
 
-        // Search several completed attempts. The newest row can be incomplete or
-        // malformed after a retry, while an earlier completed report is still valid.
+        // Search several completed attempts and tolerate both the current report schema
+        // and legacy provider wrappers. A failed newest attempt must never hide a
+        // previously persisted customer report.
         $completed_rows = $wpdb->get_results($wpdb->prepare(
             "SELECT report_json, completed_at
              FROM {$analyses}
