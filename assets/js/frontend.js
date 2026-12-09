@@ -226,6 +226,16 @@
         var selectedProjectType = '';
         var currentSubstep = 'property';
 
+        root.querySelectorAll('.oria-property-image img').forEach(function (image) {
+            image.addEventListener('error', function () {
+                var holder = image.parentNode;
+                if (!holder || holder.querySelector('.oria-photo-fallback')) { return; }
+                image.hidden = true;
+                holder.classList.add('has-photo-fallback');
+                holder.appendChild(el('span', 'oria-photo-fallback', 'تصویر نمونه در دسترس نیست'));
+            }, { once: true });
+        });
+
         function phoneValue() {
             return root.querySelector('[name="phone"]').value.trim();
         }
