@@ -583,3 +583,13 @@
     .oria-report-contact-actions { flex:1 1 auto; justify-content:stretch; }
     .oria-report-contact-action { flex:1 1 130px; }
 }
+
+
+.oria-property-image.has-photo-fallback { display:grid; place-items:center; background:linear-gradient(135deg,#14251c,#263b2b 55%,#c4a253); }
+.oria-photo-fallback { padding:14px; color:#f7efdb; font-size:11px; font-weight:800; text-align:center; }
+.oria-visual-option-placeholder { min-height:124px; display:grid; place-items:center; padding:12px; background:linear-gradient(135deg,#18271e,#344b36 58%,#bea15b); color:#fff; font-family:inherit; font-size:11px; line-height:1.8; text-align:center; }
+.oria-analysis-wait { min-height:190px; }
+.oria-analysis-wait[hidden] { display:none !important; }
+@media (prefers-reduced-motion:reduce) {
+ .oria-analysis-spinner,.oria-spinner-orbit,.oria-spinner-core,.oria-thinking-dots i,.oria-analysis-wait::before { animation:none !important; }
+}
