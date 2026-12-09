@@ -18,6 +18,19 @@ final class ORIA_Frontend
         }
     }
 
+    private static function photo_source($relative_path)
+    {
+        $relative_path = ltrim(str_replace('\\\\', '/', (string) $relative_path), '/');
+        if (strpos($relative_path, 'assets/images/') !== 0) { return ''; }
+        $file = ORIA_PATH . $relative_path;
+        if (!is_file($file) || !is_readable($file)) { return ''; }
+        $contents = file_get_contents($file);
+        if (is_string($contents) && preg_match('/<image\\b[^>]*\\bhref=["\\']data:image\\/webp;base64,([A-Za-z0-9+\\/=]+)["\\']/i', $contents, $matches)) {
+            return 'data:image/webp;base64,' . $matches[1];
+        }
+        return ORIA_URL . $relative_path . '?ver=' . rawurlencode(ORIA_VERSION);
+    }
+
     private static function enqueue_assets()
     {
         wp_enqueue_style('oria-frontend', ORIA_URL . 'assets/css/frontend.css', array(), ORIA_VERSION);
@@ -121,19 +134,19 @@ final class ORIA_Frontend
                             <div class="oria-property-type-grid">
                                 <label class="oria-property-card">
                                     <input type="radio" name="project_type" value="office">
-                                    <span class="oria-property-image"><img src="<?php echo esc_url(ORIA_URL . "assets/images/photos/office-open-plan.svg"); ?>" alt="فضای داخلی دفتر کار مدرن" loading="eager" decoding="async"></span>
+                                    <span class="oria-property-image"><img src="<?php echo esc_attr(self::photo_source('assets/images/photos/office-open-plan.svg')); ?>" alt="فضای داخلی دفتر کار مدرن" loading="eager" decoding="async"></span>
                                     <span class="oria-property-card-copy"><strong>دفتر کار و فضای شرکتی</strong><small>اتاق کار، فضای تیمی، مدیریت، جلسه و پذیرش</small></span>
                                     <span class="oria-property-check">✓</span>
                                 </label>
                                 <label class="oria-property-card">
                                     <input type="radio" name="project_type" value="administrative_building">
-                                    <span class="oria-property-image"><img src="<?php echo esc_url(ORIA_URL . "assets/images/photos/building-exterior.svg"); ?>" alt="نمای مدرن ساختمان اداری" loading="eager" decoding="async"></span>
+                                    <span class="oria-property-image"><img src="<?php echo esc_attr(self::photo_source('assets/images/photos/building-exterior.svg')); ?>" alt="نمای مدرن ساختمان اداری" loading="eager" decoding="async"></span>
                                     <span class="oria-property-card-copy"><strong>ساختمان اداری</strong><small>لابی، مشاعات، طبقات، راهروها و نمای ساختمان</small></span>
                                     <span class="oria-property-check">✓</span>
                                 </label>
                                 <label class="oria-property-card">
                                     <input type="radio" name="project_type" value="residential_apartment">
-                                    <span class="oria-property-image"><img src="<?php echo esc_url(ORIA_URL . "assets/images/photos/apartment-living.svg"); ?>" alt="فضای داخلی آپارتمان مسکونی مدرن" loading="eager" decoding="async"></span>
+                                    <span class="oria-property-image"><img src="<?php echo esc_attr(self::photo_source('assets/images/photos/apartment-living.svg')); ?>" alt="فضای داخلی آپارتمان مسکونی مدرن" loading="eager" decoding="async"></span>
                                     <span class="oria-property-card-copy"><strong>آپارتمان مسکونی</strong><small>پذیرایی، آشپزخانه، اتاق‌ها، سرویس و بالکن</small></span>
                                     <span class="oria-property-check">✓</span>
                                 </label>
