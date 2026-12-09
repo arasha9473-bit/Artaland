@@ -22,6 +22,19 @@ final class ORIA_OTP_Service
         ));
     }
 
+    private static function visual_image_source($relative_path)
+    {
+        $relative_path = ltrim(str_replace('\\\\', '/', (string) $relative_path), '/');
+        if (strpos($relative_path, 'assets/images/') !== 0) { return ''; }
+        $file = ORIA_PATH . $relative_path;
+        if (!is_file($file) || !is_readable($file)) { return ''; }
+        $contents = file_get_contents($file);
+        if (is_string($contents) && preg_match('/<image\\b[^>]*\\bhref=["\\']data:image\\/webp;base64,([A-Za-z0-9+\\/=]+)["\\']/i', $contents, $matches)) {
+            return 'data:image/webp;base64,' . $matches[1];
+        }
+        return esc_url_raw(ORIA_URL . $relative_path . '?ver=' . rawurlencode(ORIA_VERSION));
+    }
+
     public static function form_config()
     {
         $fields = ORIA_Settings::form_fields(false);
@@ -38,7 +51,7 @@ final class ORIA_OTP_Service
                         $image_path = ltrim(trim($parts[2]), '/');
                         $local_file = ORIA_PATH . $image_path;
                         if (strpos($image_path, 'assets/images/') === 0 && is_file($local_file)) {
-                            $parts[2] = esc_url_raw(ORIA_URL . $image_path);
+                            $parts[2] = self::visual_image_source($image_path);
                         } else {
                             $parts[2] = '';
                         }
