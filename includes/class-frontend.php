@@ -20,7 +20,7 @@ final class ORIA_Frontend
 
     private static function photo_source($relative_path)
     {
-        $relative_path = ltrim(str_replace('\\\\', '/', (string) $relative_path), '/');
+        $relative_path = ltrim(wp_normalize_path((string) $relative_path), '/');
         if (strpos($relative_path, 'assets/images/') !== 0) { return ''; }
         $file = ORIA_PATH . $relative_path;
         if (!is_file($file) || !is_readable($file)) { return ''; }
